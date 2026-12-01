@@ -1,1 +1,1479 @@
-x
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avilton — منصة المتاجر</title>
+<script>document.documentElement.classList.add("js");try{var _t=localStorage.getItem("avilton-theme");if(_t)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
+<style>
+:root{
+--petrol:#030d0c;
+--petrol-2:#071714;
+--glass:rgba(9,25,23,.58);
+--glass-strong:rgba(7,20,18,.72);
+--glass-soft:rgba(255,255,255,.065);
+--glass-line:rgba(255,255,255,.16);
+--accent:#a9d7f5;
+--accent-dim:rgba(169,215,245,.16);
+--lime:var(--accent);
+--lime-dim:var(--accent-dim);
+--text:#f7fbfa;
+--muted:#a8b8b4;
+--ink:#06110f;
+--radius:30px;
+--shadow:0 24px 70px rgba(0,0,0,.38);
+--shadow-float:0 30px 80px rgba(0,0,0,.42),0 10px 28px rgba(0,0,0,.22);
+--shadow-float-lg:0 44px 100px rgba(0,0,0,.48),0 16px 38px rgba(0,0,0,.24);
+--ease:cubic-bezier(.16,1,.3,1);
+--ease-fluid:var(--ease);
+--ease-spring:cubic-bezier(.16,1,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;
+background:#030d0c;
+color:var(--text);
+min-height:100vh;
+overflow-x:hidden;
+font-weight:300;
+}
+::selection{background:var(--accent);color:var(--ink)}
+/* ===== PINEA forest scene: real aerial photo, cinematic Ken Burns, layered depth ===== */
+.scene{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#030d0c}
+.scene-forest{
+position:absolute;inset:-7%;
+background:url("assets/forest.webp") center 36%/cover no-repeat;
+will-change:transform;
+animation:kenBurns 60s ease-in-out infinite alternate;
+}
+@keyframes kenBurns{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.12) translate3d(-1.1%,-.8%,0)}}
+.scene-mist{
+position:absolute;inset:-6%;
+background:
+ radial-gradient(ellipse 78% 36% at 50% -6%,rgba(239,250,255,.20),rgba(239,250,255,0) 70%),
+ linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 26%);
+opacity:.55;
+animation:mistDrift 34s ease-in-out infinite alternate;
+}
+@keyframes mistDrift{from{opacity:.36;transform:translate3d(-1.4%,-6px,0)}to{opacity:.6;transform:translate3d(1.4%,5px,0)}}
+.scene-shade{
+position:absolute;inset:0;
+background:
+ radial-gradient(ellipse 62% 42% at 18% -6%,rgba(220,244,255,.12),rgba(220,244,255,0) 68%),
+ radial-gradient(ellipse 70% 52% at 50% 108%,rgba(10,42,38,.34),rgba(10,42,38,0) 72%),
+ radial-gradient(ellipse 92% 62% at 50% 44%,rgba(4,18,16,.30),rgba(4,18,16,0) 78%),
+ linear-gradient(168deg,rgba(5,20,17,.50) 0%,rgba(3,13,12,.58) 46%,rgba(2,9,8,.76) 100%);
+}
+/* ===== Gentle continuous 3D float of the hero sheet content ===== */
+.hero3d{animation:sheetFloat 11s ease-in-out infinite alternate;will-change:transform}
+@keyframes sheetFloat{from{transform:perspective(1300px) rotateX(.6deg) rotateY(-1.1deg) translateY(0)}to{transform:perspective(1300px) rotateX(-.6deg) rotateY(1.1deg) translateY(-5px)}}
+/* ===== Layout ===== */
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 72px;position:relative;z-index:1}
+/* ===== Liquid glass helpers ===== */
+.glass-edge{
+position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;z-index:4;
+background:linear-gradient(135deg,rgba(255,92,92,.52),rgba(255,255,255,.08) 28%,rgba(92,255,174,.34) 52%,rgba(255,255,255,.06) 72%,rgba(104,164,255,.55));
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+opacity:.5;animation:edgeShimmer 9s ease-in-out infinite alternate;
+}
+@keyframes edgeShimmer{from{opacity:.34}to{opacity:.68}}
+header.topbar::after{
+content:"";position:absolute;inset:0;border-radius:inherit;padding:1.1px;pointer-events:none;z-index:3;
+background:linear-gradient(135deg,rgba(255,92,92,.42),rgba(255,255,255,.06) 30%,rgba(92,255,174,.28) 54%,rgba(255,255,255,.05) 74%,rgba(104,164,255,.46));
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+opacity:.42;animation:edgeShimmer 10s ease-in-out infinite alternate;
+}
+.micro-label{
+font-size:.7rem;font-weight:600;letter-spacing:.34em;text-transform:uppercase;color:var(--muted);
+direction:ltr;text-align:center;margin-bottom:20px;
+}
+.chip-row{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:26px;position:relative;z-index:1}
+.chip{
+display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;
+background:rgba(2,10,9,.34);border:1px solid rgba(255,255,255,.14);color:var(--text);
+font-size:.8rem;line-height:1.4;backdrop-filter:blur(14px) saturate(145%);-webkit-backdrop-filter:blur(14px) saturate(145%);
+}
+.chip small{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.chip b{font-weight:600;color:var(--accent)}
+/* ===== Top bar: minimal floating header ===== */
+header.topbar{
+display:flex;align-items:center;justify-content:space-between;gap:16px;
+padding:13px 16px;border-radius:28px;
+background:rgba(6,19,17,.48);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+border:1px solid rgba(255,255,255,.14);box-shadow:var(--shadow-float);
+animation:rise 1.1s var(--ease) both;position:relative;
+}
+.brand{display:flex;align-items:center;gap:12px;font-weight:650;font-size:1.28rem;letter-spacing:.01em}
+.brand .mark{
+width:42px;height:42px;border-radius:15px;background:rgba(2,10,9,.58);
+display:grid;place-items:center;color:#fff;font-size:1.22rem;font-weight:250;
+border:1px solid rgba(169,215,245,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 24px rgba(0,0,0,.24);
+}
+.brand small{display:block;font-size:.64rem;font-weight:500;color:var(--muted);letter-spacing:.22em;text-transform:uppercase;margin-top:2px}
+nav.topnav{display:flex;gap:4px;flex-wrap:wrap}
+nav.topnav a{
+color:var(--muted);text-decoration:none;font-size:.88rem;padding:9px 14px;border-radius:999px;
+transition:color .2s cubic-bezier(.25,.1,.25,1),background-color .2s cubic-bezier(.25,.1,.25,1),transform .2s cubic-bezier(.25,.1,.25,1);
+touch-action:manipulation;
+}
+nav.topnav a:hover{color:var(--text);background:rgba(255,255,255,.07)}
+.btn{
+appearance:none;border:0;cursor:pointer;font-family:inherit;font-weight:650;position:relative;
+border-radius:999px;padding:13px 25px;font-size:.94rem;line-height:1.35;
+transform:translateZ(0);will-change:transform;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+transition:transform .2s cubic-bezier(.25,.1,.25,1),box-shadow .2s cubic-bezier(.25,.1,.25,1),background-color .2s cubic-bezier(.25,.1,.25,1),opacity .2s cubic-bezier(.25,.1,.25,1);
+}
+.btn::before{
+content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+box-shadow:var(--hover-shadow,0 6px 16px rgba(0,0,0,.18));opacity:0;transform:scale(.98);
+transition:opacity .2s cubic-bezier(.25,.1,.25,1),transform .2s cubic-bezier(.25,.1,.25,1);
+}
+.btn:hover::before{opacity:1;transform:scale(1.02)}
+.btn:active{transform:scale(.97) translateZ(0);transition-duration:.05s}
+.btn-lime{background:#fff;color:var(--ink);--hover-shadow:0 6px 16px rgba(169,215,245,.20)}
+.btn-lime:hover{transform:translateY(-2px) translateZ(0)}
+.btn-ghost{background:rgba(2,10,9,.62);color:var(--text);border:1px solid rgba(255,255,255,.16);--hover-shadow:0 6px 16px rgba(0,0,0,.18)}
+.btn-ghost:hover{transform:translateY(-2px) translateZ(0)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.icon-btn{width:44px;height:44px;flex:0 0 auto;border-radius:50%;border:1px solid var(--glass-line);cursor:pointer;background:rgba(255,255,255,.06);color:var(--text);font-size:1.05rem;transform:translateZ(0);will-change:transform;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.25,.1,.25,1),background-color .2s cubic-bezier(.25,.1,.25,1)}
+.icon-btn:hover{transform:translateY(-2px) translateZ(0);background:rgba(255,255,255,.1)}
+/* ===== Hero: one large liquid-glass sheet ===== */
+.hero{
+margin-top:22px;padding:clamp(46px,7vw,84px) clamp(24px,6vw,72px);border-radius:36px;text-align:center;
+background:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.045) 58%,rgba(169,215,245,.055));
+backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);
+border:1px solid rgba(255,255,255,.18);box-shadow:var(--shadow-float-lg);
+animation:rise 1.2s var(--ease) .08s both;position:relative;will-change:transform;
+}
+.hero h1{font-size:clamp(2.65rem,6.4vw,5.35rem);line-height:1.18;font-weight:200;max-width:920px;margin:0 auto}
+.hero h1 .accent{color:var(--accent);font-weight:300}
+.hero p{color:rgba(238,247,244,.78);font-size:clamp(1rem,1.5vw,1.13rem);font-weight:300;line-height:2;max-width:680px;margin:22px auto 8px}
+.hero .cta-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;position:relative;z-index:1;margin-top:30px}
+.hero-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;max-width:900px;margin:34px auto 0;position:relative;z-index:1}
+.hstat{
+background:rgba(2,10,9,.28);border:1px solid rgba(255,255,255,.13);border-radius:999px;
+padding:15px 20px;min-width:0;backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%);
+}
+.hstat b{display:block;font-size:clamp(1.65rem,3vw,2.25rem);line-height:1.15;font-weight:200;color:#fff}
+.hstat span{font-size:.76rem;color:var(--muted)}
+.showcase{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px;position:relative;z-index:1}
+.float-card{background:rgba(2,10,9,.3);border:1px solid rgba(255,255,255,.13);border-radius:24px;padding:15px 20px;min-width:210px;text-align:right;backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%)}
+.float-card b{display:block;font-size:.94rem;font-weight:600;margin-bottom:3px}
+.float-card span{font-size:.78rem;color:var(--muted)}
+.float-card .lime{color:var(--accent);font-weight:650}
+/* ===== Features inside one sheet ===== */
+.features{
+display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px;margin-top:18px;
+padding:14px;border-radius:36px;background:rgba(7,22,19,.46);border:1px solid rgba(255,255,255,.13);
+backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);box-shadow:var(--shadow-float);
+}
+.feature{
+background:rgba(255,255,255,.052);border:1px solid rgba(255,255,255,.12);border-radius:28px;
+padding:27px;position:relative;
+transition:transform .9s var(--ease),opacity 1.15s var(--ease);
+}
+.feature::after,.choice::after{
+content:"";position:absolute;inset:0;border-radius:inherit;padding:1.1px;pointer-events:none;z-index:3;
+background:linear-gradient(135deg,rgba(255,92,92,.42),rgba(255,255,255,.06) 30%,rgba(92,255,174,.28) 54%,rgba(255,255,255,.05) 74%,rgba(104,164,255,.46));
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+opacity:.42;animation:edgeShimmer 10s ease-in-out infinite alternate;
+}
+.feature:hover{transform:translateY(-5px)}
+.feature .ic{
+width:48px;height:48px;border-radius:999px;background:rgba(2,10,9,.42);color:var(--accent);
+display:grid;place-items:center;font-size:1.25rem;margin-bottom:16px;border:1px solid rgba(255,255,255,.12);
+}
+.feature h3{font-size:1.08rem;font-weight:550;margin-bottom:9px;line-height:1.65}
+.feature p{color:var(--muted);font-size:.9rem;line-height:1.9}
+.score{margin-top:21px}
+.score-head{display:flex;justify-content:space-between;gap:12px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.score-head b{color:#fff;font-weight:550;letter-spacing:0}
+.score-track{height:6px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden}
+.score-fill{height:100%;width:100%;border-radius:999px;background:rgba(255,255,255,.42);transform:scaleX(0);transform-origin:right center}
+.score-fill.accent{background:var(--accent)}
+.feature.in .score-fill{animation:scoreFill 1.9s var(--ease) .25s forwards}
+@keyframes scoreFill{from{transform:scaleX(0)}to{transform:scaleX(var(--v))}}
+/* ===== Wizard sheet ===== */
+.wizard{
+margin-top:18px;background:linear-gradient(155deg,rgba(255,255,255,.105),rgba(255,255,255,.04));
+border:1px solid rgba(255,255,255,.16);border-radius:36px;box-shadow:var(--shadow-float-lg);
+padding:clamp(26px,5vw,48px);position:relative;
+backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);
+}
+.wizard-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:10px;position:relative;z-index:1}
+.wizard-head h2{font-size:clamp(2rem,4.5vw,3.4rem);font-weight:200;line-height:1.25;letter-spacing:-.025em}
+.wizard-head .tag{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--text);background:rgba(2,10,9,.5);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:8px 14px;font-weight:600}
+.progress-shell{height:6px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden;margin:22px 0 8px;position:relative;z-index:1}
+.progress-fill{height:100%;width:100%;border-radius:999px;transform:scaleX(0);transform-origin:right center;transition:transform 1.8s var(--ease);background:var(--accent);box-shadow:0 0 16px rgba(169,215,245,.34)}
+.progress-meta{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:18px;position:relative;z-index:1}
+.steps-dots{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:28px;padding:5px;border-radius:999px;background:rgba(2,10,9,.28);border:1px solid rgba(255,255,255,.1);position:relative;z-index:1;width:fit-content;max-width:100%}
+.steps-dots .dot{font-size:.74rem;padding:8px 12px;border-radius:999px;border:0;color:var(--muted);background:transparent;white-space:nowrap}
+.steps-dots .dot.active{color:var(--ink);background:#fff;font-weight:650}
+.steps-dots .dot.done{color:var(--accent);background:var(--accent-dim)}
+.panel{display:none;position:relative;z-index:1}
+.panel.show{display:block;animation:panelIn 1.25s var(--ease) both}
+.panel.show>*{animation:itemIn 1.15s var(--ease) both}
+.panel.show>*:nth-child(2){animation-delay:.07s}
+.panel.show>*:nth-child(3){animation-delay:.14s}
+.panel.show>*:nth-child(4){animation-delay:.21s}
+.panel.show>*:nth-child(5){animation-delay:.28s}
+.panel.show>*:nth-child(6){animation-delay:.35s}
+.panel.show .choices .choice{animation:itemIn 1.15s var(--ease) both}
+.panel.show .choices .choice:nth-child(2){animation-delay:.22s}
+@keyframes panelIn{from{opacity:0;transform:translateY(26px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes itemIn{from{opacity:0;transform:translateY(17px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.q-title{font-size:clamp(1.45rem,3vw,2.15rem);font-weight:250;margin-bottom:8px;line-height:1.45}
+.q-sub{color:var(--muted);font-size:.93rem;line-height:1.9;margin-bottom:22px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px}
+.choice{
+text-align:right;cursor:pointer;font-family:inherit;color:var(--text);position:relative;
+background:rgba(255,255,255,.048);border:1px solid rgba(255,255,255,.13);border-radius:28px;
+padding:23px;transform:translateZ(0);will-change:transform;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+transition:transform .2s cubic-bezier(.25,.1,.25,1),background-color .2s cubic-bezier(.25,.1,.25,1),border-color .2s cubic-bezier(.25,.1,.25,1),box-shadow .8s ease-in-out;
+}
+.choice::before{
+content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+box-shadow:0 6px 16px rgba(0,0,0,.18);opacity:0;transform:scale(.99);
+transition:opacity .2s cubic-bezier(.25,.1,.25,1),transform .2s cubic-bezier(.25,.1,.25,1);
+}
+.choice:hover{transform:translateY(-3px) translateZ(0)}
+.choice:hover::before,.choice.selected::before{opacity:1;transform:scale(1.01)}
+.choice.selected{border-color:rgba(169,215,245,.62);background:var(--accent-dim)}
+.choice .ic{font-size:1.55rem;margin-bottom:11px;display:block}
+.choice b{display:block;font-size:1.02rem;font-weight:600;margin-bottom:5px}
+.choice span{color:var(--muted);font-size:.85rem;line-height:1.75;display:block}
+.choice .ic{color:var(--accent)}
+.field{margin-bottom:18px}
+.field label{display:block;font-weight:600;font-size:.94rem;margin-bottom:8px}
+.field .hint{font-size:.8rem;color:var(--muted);line-height:1.75;margin-top:7px}
+.field .hint::before{content:"💡 "}
+.field input[type="text"],.field input[type="email"],.field input[type="password"],.field select,.field textarea{
+width:100%;font-family:inherit;font-size:.95rem;color:var(--text);font-weight:300;
+background:rgba(2,10,9,.3);border:1px solid rgba(255,255,255,.14);border-radius:18px;
+padding:14px 16px;outline:none;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:rgba(169,215,245,.68);box-shadow:0 0 0 4px rgba(169,215,245,.13);background:rgba(2,10,9,.42)}
+.field select option{color:var(--ink)}
+.field textarea{resize:vertical;min-height:76px}
+.color-row{display:flex;gap:11px;align-items:center}
+.color-row input[type="color"]{width:58px;height:44px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.06);cursor:pointer;padding:4px}
+.slug-row{display:flex;align-items:stretch;gap:0;direction:ltr}
+.slug-row input{flex:1;border-radius:18px 0 0 18px!important;text-align:left}
+.slug-row .suffix{display:flex;align-items:center;padding:0 16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-left:0;border-radius:0 18px 18px 0;font-size:.9rem;color:var(--muted);direction:ltr}
+.ok-note{font-size:.82rem;color:var(--accent);margin-top:7px;min-height:1.1em}
+.err-note{display:none;font-size:.88rem;line-height:1.85;color:#ffd7d7;margin:0 0 18px;background:rgba(120,24,24,.22);border:1px solid rgba(255,150,150,.34);border-radius:18px;padding:13px 16px}
+.err-note.show{display:block}
+.account-box{border:1px solid rgba(169,215,245,.34);border-radius:28px;padding:23px;margin-top:22px;background:rgba(2,10,9,.24)}
+.account-box .ab-title{font-weight:650;font-size:1.05rem;margin-bottom:5px}
+.account-box .ab-sub{color:var(--muted);font-size:.88rem;line-height:1.85;margin-bottom:17px}
+.ai-box{border:1px dashed rgba(169,215,245,.48);border-radius:24px;padding:20px;background:rgba(169,215,245,.06)}
+.ai-box b{color:var(--accent)}
+.preview-card{border:1px solid rgba(255,255,255,.14);border-radius:28px;overflow:hidden;background:rgba(2,10,9,.22)}
+.preview-top{padding:23px;color:#fff}
+.preview-body{padding:21px 23px}
+.preview-body .pname{font-size:1.1rem;font-weight:600}
+.preview-body .pprice{color:var(--accent);font-weight:650;font-size:1.3rem;margin-top:5px}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:11px;margin-bottom:20px}
+.summary div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.11);border-radius:20px;padding:15px 17px}
+.summary span{display:block;font-size:.72rem;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
+.summary b{font-size:.97rem;font-weight:600}
+.wizard-foot{display:flex;justify-content:space-between;gap:12px;margin-top:30px;flex-wrap:wrap;position:relative;z-index:1}
+.success{text-align:center;padding:28px 10px}
+.success .big{font-size:3.1rem;margin-bottom:13px;animation:panelIn 1.25s var(--ease) both}
+.success h3{font-size:1.45rem;font-weight:400;margin-bottom:9px}
+.success p{color:var(--muted);line-height:1.95}
+.success a{color:var(--accent);font-weight:650;text-decoration:none}
+.toast{
+position:fixed;bottom:24px;right:50%;transform:translate(50%,96px);z-index:60;
+background:rgba(2,10,9,.9);border:1px solid rgba(255,255,255,.17);color:var(--text);
+padding:14px 24px;border-radius:999px;font-size:.9rem;box-shadow:var(--shadow);
+transition:transform .85s var(--ease);max-width:90vw;text-align:center;
+backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+}
+.toast::before{content:"✓";color:var(--accent);font-weight:800;margin-left:9px}
+.toast.show{transform:translate(50%,0)}
+footer{margin-top:32px;text-align:center;color:rgba(220,235,231,.52);font-size:.84rem;line-height:2}
+header.topbar::before,.feature::before,.wizard::before{
+content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+box-shadow:var(--shadow-float-lg);opacity:.5;transform:scale(.995);
+}
+.js .reveal{opacity:0;transform:translateY(30px) scale(.996);transition:opacity 1.45s var(--ease),transform 1.45s var(--ease)}
+.js .reveal.in{opacity:1;transform:none}
+/* ===== Founder spec: soft LED glow (5s cycle) · decorations · inline-SVG art · instant buttons ===== */
+:root{--led:#57a8ff}
+/* LED glow: existing float shadow + two soft LED halo layers; color blends over .8s */
+.hero{overflow:hidden;box-shadow:var(--shadow-float-lg),0 0 18px color-mix(in srgb,var(--led) 38%,transparent),0 0 42px color-mix(in srgb,var(--led) 16%,transparent);transition:box-shadow .8s ease-in-out}
+.js .wizard{box-shadow:var(--shadow-float-lg),0 0 18px color-mix(in srgb,var(--led) 38%,transparent),0 0 42px color-mix(in srgb,var(--led) 16%,transparent);transition:opacity 1.45s var(--ease),transform 1.45s var(--ease),box-shadow .8s ease-in-out}
+.features,header.topbar{box-shadow:var(--shadow-float),0 0 18px color-mix(in srgb,var(--led) 38%,transparent),0 0 42px color-mix(in srgb,var(--led) 16%,transparent);transition:box-shadow .8s ease-in-out}
+.features .feature{box-shadow:0 0 18px color-mix(in srgb,var(--led) 38%,transparent),0 0 42px color-mix(in srgb,var(--led) 16%,transparent);transition:opacity 1.45s var(--ease),transform 1.45s var(--ease),box-shadow .8s ease-in-out}
+.choice{box-shadow:0 0 18px color-mix(in srgb,var(--led) 38%,transparent),0 0 42px color-mix(in srgb,var(--led) 16%,transparent)}
+.hstat,.float-card,.account-box,.preview-card,.ai-box,.summary div{box-shadow:0 0 18px color-mix(in srgb,var(--led) 38%,transparent),0 0 42px color-mix(in srgb,var(--led) 16%,transparent);transition:box-shadow .8s ease-in-out}
+.feature .ic{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--led) 45%,transparent));transition:filter .8s ease-in-out}
+/* Instant press feedback for the remaining button types */
+.icon-btn:active{transform:scale(.94) translateZ(0);transition-duration:.05s}
+.choice:active{transform:scale(.98) translateZ(0);transition-duration:.05s}
+nav.topnav a{will-change:transform}
+nav.topnav a:active{transform:scale(.97) translateZ(0);transition-duration:.05s}
+/* Decorative layer: soft blurred blobs + drifting dots above the forest, below content */
+.decor{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.decor-blob{position:absolute;border-radius:50%;filter:blur(34px)}
+.decor-blob.b1{width:430px;height:430px;top:-130px;inset-inline-start:-110px;background:radial-gradient(circle,rgba(169,215,245,.17),rgba(169,215,245,0) 70%)}
+.decor-blob.b2{width:540px;height:540px;bottom:-190px;inset-inline-end:-150px;background:radial-gradient(circle,rgba(58,124,110,.22),rgba(58,124,110,0) 70%)}
+.decor-dot{position:absolute;width:5px;height:5px;border-radius:50%;background:rgba(196,232,252,.55);animation:dotDrift 9s ease-in-out infinite alternate;will-change:transform}
+.decor-dot.d2{width:3.5px;height:3.5px;animation-duration:11s}
+.decor-dot.d3{width:6px;height:6px;animation-duration:13s}
+@keyframes dotDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(10px,-16px,0)}}
+/* Soft SVG wave along the hero sheet bottom */
+.hero-wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:62px;z-index:0;pointer-events:none}
+.hero3d{position:relative;z-index:1}
+/* Heading ornament: line — diamond — line (inline SVG, data URI) */
+.sec-orn{height:14px;width:min(340px,72%);margin:16px auto 4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 14'%3E%3Cline x1='0' y1='7' x2='148' y2='7' stroke='%23a9d7f5' stroke-opacity='.35'/%3E%3Crect x='164' y='1.5' width='11' height='11' transform='rotate(45 169.5 7)' fill='none' stroke='%23a9d7f5' stroke-opacity='.85'/%3E%3Ccircle cx='169.5' cy='7' r='1.8' fill='%23a9d7f5'/%3E%3Cline x1='192' y1='7' x2='340' y2='7' stroke='%23a9d7f5' stroke-opacity='.35'/%3E%3C/svg%3E") center/contain no-repeat}
+/* Sparkle ornaments flanking the hero CTA row */
+.hero .cta-row::before,.hero .cta-row::after{
+content:"";flex:0 0 auto;width:16px;height:16px;align-self:center;opacity:.85;
+background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1 L14.5 9.5 L23 12 L14.5 14.5 L12 23 L9.5 14.5 L1 12 L9.5 9.5 Z' fill='%23a9d7f5' fill-opacity='.85'/%3E%3C/svg%3E") center/contain no-repeat;
+animation:sparkleFloat 5s ease-in-out infinite alternate;
+}
+.hero .cta-row::after{animation-delay:-2.5s}
+@keyframes sparkleFloat{from{transform:translateY(3px) scale(.92)}to{transform:translateY(-4px) scale(1.06)}}
+@media (max-width:640px){.hero .cta-row::before,.hero .cta-row::after{display:none}}
+/* Decorative inline-SVG illustrations (glacier line style) */
+.art{display:block;max-width:100%;height:auto;color:var(--accent);transition:transform .3s cubic-bezier(.25,.1,.25,1),filter .3s cubic-bezier(.25,.1,.25,1)}
+.art:hover{transform:scale(1.03);filter:drop-shadow(0 0 14px rgba(169,215,245,.35))}
+.art-hero{width:232px;margin:28px auto 2px;opacity:.94}
+.art-mini{width:104px;margin-top:16px;opacity:.92}
+/* Light theme retained for the existing circular wipe toggle */
+html[data-theme="light"]{--glass:rgba(238,248,245,.58);--glass-soft:rgba(255,255,255,.42);--glass-line:rgba(10,35,30,.14);--text:#10201c;--muted:#52665f;--ink:#07110f}
+html[data-theme="light"] body{background:#d9e8e1}
+html[data-theme="light"] .pinea-bg{opacity:.42}
+html[data-theme="light"] header.topbar,html[data-theme="light"] .hero,html[data-theme="light"] .wizard{background:linear-gradient(155deg,rgba(255,255,255,.66),rgba(255,255,255,.38))}
+html[data-theme="light"] .features{background:rgba(238,248,245,.5)}
+html[data-theme="light"] .feature,html[data-theme="light"] .choice,html[data-theme="light"] .summary div{background:rgba(255,255,255,.34)}
+html[data-theme="light"] .hero p{color:#34463f}
+html[data-theme="light"] .field input[type="text"],html[data-theme="light"] .field input[type="email"],html[data-theme="light"] .field input[type="password"],html[data-theme="light"] .field select,html[data-theme="light"] .field textarea{background:rgba(255,255,255,.42)}
+html[data-theme="light"] .toast{background:#f4faf7;color:#10201c}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+html{scroll-behavior:auto}
+.pinea-bg,.glass-edge,.feature::after,.choice::after,.scene-forest,.scene-mist,.hero3d{animation:none!important}
+.hero{transform:none!important}
+.score-fill{transform:scaleX(var(--v))!important}
+}
+@media (max-width:640px){
+.wrap{padding:16px 12px 52px}
+header.topbar{border-radius:24px;flex-wrap:wrap}
+nav.topnav{order:3;width:100%;justify-content:center}
+.hero{padding:42px 22px;border-radius:30px}
+.hero h1{font-size:2.45rem}
+.features{border-radius:30px;padding:10px}
+.feature{border-radius:24px}
+.wizard{padding:25px 18px;border-radius:30px}
+.steps-dots{border-radius:24px;width:100%}
+.chip-row{justify-content:flex-start}
+.hero .chip-row{justify-content:center}
+}
+@media (prefers-reduced-motion: reduce){
+:root{--led:#a9d7f5}
+.decor-dot,.hero .cta-row::before,.hero .cta-row::after{animation:none!important}
+.hero,.js .wizard,.features,header.topbar,.features .feature,.choice,.hstat,.float-card,.account-box,.preview-card,.ai-box,.summary div,.feature .ic{transition:none!important}
+}
+
+
+/* ===== Merchant login sheet (Phase D) — same liquid-glass language as the wizard ===== */
+.login{
+margin-top:18px;background:linear-gradient(155deg,rgba(255,255,255,.105),rgba(255,255,255,.04));
+border:1px solid rgba(255,255,255,.16);border-radius:36px;box-shadow:var(--shadow-float-lg);
+padding:clamp(26px,5vw,48px);position:relative;
+backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);
+}
+.js .login{box-shadow:var(--shadow-float-lg),0 0 18px color-mix(in srgb,var(--led) 38%,transparent),0 0 42px color-mix(in srgb,var(--led) 16%,transparent);transition:box-shadow .8s ease-in-out}
+.login .field{max-width:520px}
+.login-note{color:var(--muted);font-size:.9rem;line-height:1.9;margin:0 0 18px;max-width:640px}
+.ok-note{display:none;font-size:.88rem;line-height:1.85;color:#d9f2e2;margin:0 0 18px;background:rgba(20,90,50,.22);border:1px solid rgba(120,230,170,.34);border-radius:18px;padding:13px 16px;max-width:640px}
+.ok-note.show{display:block}
+.login-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.login input[readonly]{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+.login input.code-in{max-width:220px;letter-spacing:.35em;font-size:1.1rem;text-align:center}
+html[data-theme="light"] .login{background:linear-gradient(155deg,rgba(255,255,255,.66),rgba(255,255,255,.38))}
+
+/* ===== Phase C: BUTTON-SPEC enforcement (index) — closed Avilton button spec:
+   fixed CTA height 48px, 20px inline padding, glacier focus-visible rings,
+   spinner INSIDE async buttons (zero layout shift), danger variant.
+   Founder LED rules (--led 5s cycle, .8s box-shadow glow) are NOT touched. ===== */
+.btn{min-height:48px;padding:13px 20px}
+.icon-btn{width:45px;height:45px}
+.btn-danger{background:rgba(255,92,92,.14);color:#ffb3b3;border:1px solid rgba(255,92,92,.5);--hover-shadow:0 6px 16px rgba(255,92,92,.20)}
+.btn-danger:hover{transform:translateY(-2px) translateZ(0)}
+.btn:focus-visible,.icon-btn:focus-visible,.choice:focus-visible,nav.topnav a:focus-visible{outline:2px solid #a9d7f5;outline-offset:2px}
+/* Loading: label keeps its box (color transparent), spinner overlays center —
+   width/height identical to rest state, so zero layout shift. */
+.btn.is-loading{opacity:1;cursor:progress;color:transparent;text-shadow:none}
+.btn.is-loading::after{content:"";position:absolute;top:50%;left:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid rgba(169,215,245,.35);border-top-color:#a9d7f5;animation:btnSpin .7s linear infinite;pointer-events:none}
+.btn-lime.is-loading::after{border-color:rgba(6,17,15,.22);border-top-color:#06110f}
+@keyframes btnSpin{to{transform:rotate(360deg)}}
+/* Wizard publish + Stripe connect: busy state is driven by the protected
+   onboarding block (label swap + disabled). Phase C adds, CSS-only: an
+   end-side spinner while disabled-busy, and min-width pinned to the longest
+   label (measured, BUTTON-SPEC §7 exception E-1). */
+#nextBtn{min-width:216px}
+#connectStripeBtn{min-width:348px}
+#nextBtn[disabled]::after,#connectStripeBtn[disabled]::after{content:"";position:absolute;top:50%;inset-inline-end:12px;width:16px;height:16px;margin-top:-8px;border-radius:50%;border:2px solid rgba(6,17,15,.22);border-top-color:#06110f;animation:btnSpin .7s linear infinite;pointer-events:none}
+@media (max-width:480px){#connectStripeBtn{min-width:0}}
+</style>
+</head>
+<body>
+<div class="scene pinea-bg" aria-hidden="true">
+  <div class="scene-forest" data-scene-depth="4"></div>
+  <div class="scene-mist" data-scene-depth="8"></div>
+  <div class="scene-shade"></div>
+  <div class="decor" aria-hidden="true">
+    <span class="decor-blob b1"></span><span class="decor-blob b2"></span>
+    <span class="decor-dot" style="top:20%;inset-inline-start:11%"></span>
+    <span class="decor-dot d2" style="top:34%;inset-inline-end:14%;animation-delay:-4s"></span>
+    <span class="decor-dot d3" style="top:58%;inset-inline-start:7%;animation-delay:-7s"></span>
+    <span class="decor-dot d2" style="top:70%;inset-inline-end:9%;animation-delay:-2s"></span>
+    <span class="decor-dot" style="top:84%;inset-inline-start:20%;animation-delay:-5.5s"></span>
+  </div>
+</div>
+<div class="wrap">
+
+  <!-- ===== Top bar ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">A</div>
+      <div>Avilton<small>منصة المتاجر · Store Platform</small></div>
+    </div>
+    <nav class="topnav">
+      <a href="#features">المزايا</a>
+      <a href="#wizard">ابدأ متجرك</a>
+      <a href="#login">تسجيل الدخول</a>
+      <a href="dashboard.html">لوحة التحكم</a>
+    </nav>
+    <button class="icon-btn" id="themeToggle" type="button" title="تبديل المظهر — انتقال دائري">🌙</button>
+    <button class="btn btn-lime" onclick="document.getElementById('wizard').scrollIntoView({behavior:'smooth'})">أنشئ متجرك مجانًا</button>
+  </header>
+
+  <!-- ===== Hero ===== -->
+  <section class="hero" data-scene-depth="14"><span class="glass-edge" aria-hidden="true"></span>
+   <div class="hero3d">
+    <div class="micro-label" dir="ltr">AVILTON ACCC · STORE PLATFORM</div>
+    <h1>ابنِ متجرك الإلكتروني في دقائق، <span class="accent">بقوة منصة عالمية</span></h1>
+    <p>منصة Avilton للمتاجر متعددة المستأجرين: منتجات رقمية وملموسة، رفع ملفات ضخمة بسلاسة، مدفوعات آمنة عبر Stripe Connect، ونطاق فرعي مجاني — بسيطة من الظاهر، متطورة من الداخل.</p>
+    <svg class="art art-hero" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M38 54 L52 28 H188 L202 54" fill="rgba(169,215,245,.10)"/>
+      <path d="M38 54 q10.25 10 20.5 0 q10.25 10 20.5 0 q10.25 10 20.5 0 q10.25 10 20.5 0 q10.25 10 20.5 0 q10.25 10 20.5 0 q10.25 10 20.5 0 q10.25 10 20.5 0"/>
+      <rect x="52" y="54" width="136" height="76" rx="6"/>
+      <rect x="66" y="88" width="34" height="42" rx="4"/>
+      <circle cx="93" cy="110" r="2.2" fill="currentColor" stroke="none"/>
+      <rect x="112" y="68" width="62" height="40" rx="4"/>
+      <polyline points="119,98 133,84 145,90 157,74 167,80" stroke="rgba(255,255,255,.8)"/>
+      <line x1="34" y1="130" x2="206" y2="130"/>
+      <path d="M212 20 v12 M206 26 h12" stroke="rgba(255,255,255,.7)"/>
+      <path d="M22 94 v8 M18 98 h8" stroke="rgba(255,255,255,.5)"/>
+    </svg>
+    <div class="chip-row" aria-label="ملخص المنصة">
+      <span class="chip"><small>النموذج</small><b>متعدد المستأجرين</b></span>
+      <span class="chip"><small>الإطلاق</small><b>في دقائق</b></span>
+      <span class="chip"><small>الأمان</small><b>2FA</b></span>
+      <span class="chip"><small>الدفع</small><b>Stripe Connect</b></span>
+    </div>
+
+    <div class="cta-row">
+      <button class="btn btn-lime" onclick="startWizard()">ابدأ الآن — سؤالان فقط</button>
+      <a class="btn btn-ghost" href="dashboard.html" style="text-decoration:none;display:inline-block">معاينة لوحة التحكم</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hstat"><b><span class="counter" data-target="10">0</span>GB+</b><span>حجم رفع لكل ملف</span></div>
+      <div class="hstat"><b>$<span class="counter" data-target="6">0</span></b><span>رسوم ثابتة لكل عملية بيع</span></div>
+      <div class="hstat"><b><span class="counter" data-target="99">0</span>.9%</b><span>جاهزية المنصة Uptime</span></div>
+      <div class="hstat"><b><span class="counter" data-target="135">0</span>+</b><span>عملة مدعومة للدفع</span></div>
+    </div>
+    <div class="showcase">
+      <div class="float-card"><b>🛍️ متجر النور الرقمي</b><span dir="ltr">noor.avilton.com</span> <span class="lime">· منشور ✓</span></div>
+      <div class="float-card"><b>💳 مبيعات اليوم <span class="lime">$12,840</span></b><span>▲ 12% عن أمس — عبر Stripe Connect</span></div>
+      <div class="float-card"><b>🛡️ فحص أمني مكتمل</b><span>ملف 10GB اجتاز الفحص — جاهز للنشر</span></div>
+    </div>
+   </div>
+   <svg class="hero-wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+     <path d="M0,48 C240,90 480,10 720,38 C960,66 1200,88 1440,44 L1440,90 L0,90 Z" fill="rgba(169,215,245,.07)"/>
+     <path d="M0,64 C260,22 520,84 780,58 C1040,32 1240,60 1440,30 L1440,90 L0,90 Z" fill="rgba(255,255,255,.035)"/>
+   </svg>
+  </section>
+
+  <!-- ===== Features ===== -->
+  <section class="features" id="features">
+    <div class="feature reveal">
+      <div class="ic">🤖</div>
+      <h3>«صمّم لي متجري» بالذكاء الاصطناعي</h3>
+      <p>ارفع صورة تصميم أو ملف قالب أو اكتب وصفًا نصيًا، ويحوّل الذكاء الاصطناعي مدخلك إلى متجر حقيقي قابل للتعديل ومنشور على نطاقك.</p>
+      <div class="score" aria-hidden="true"><div class="score-head"><span>جاهزية الميزة</span><b>92%</b></div><div class="score-track"><div class="score-fill accent" style="--v:.92"></div></div></div>
+    </div>
+    <div class="feature reveal">
+      <div class="ic">⚡</div>
+      <h3>رفع مجزّأ حتى 10GB وأكثر</h3>
+      <p>Chunked Upload بأجزاء متوازية مع استئناف تلقائي عند انقطاع الاتصال، ومعالجة في الخلفية دون تعطيل تجربتك.</p>
+      <div class="score" aria-hidden="true"><div class="score-head"><span>سرعة الرفع</span><b>88%</b></div><div class="score-track"><div class="score-fill" style="--v:.88"></div></div></div>
+    </div>
+    <div class="feature reveal">
+      <div class="ic">🛡️</div>
+      <h3>أمان بمستوى البنوك</h3>
+      <p>مصادقة متعددة العوامل، تشفير AES-256 وTLS 1.3، عزل كامل لبيانات كل تاجر، وفحص كل ملف مرفوع قبل النشر.</p>
+      <svg class="art art-mini" viewBox="0 0 120 130" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M60 8 L102 24 V62 C102 92 84 110 60 122 C36 110 18 92 18 62 V24 Z" fill="rgba(169,215,245,.08)"/>
+        <polyline points="41,64 55,79 81,47" stroke="rgba(255,255,255,.85)" stroke-width="3.5"/>
+      </svg>
+      <div class="score" aria-hidden="true"><div class="score-head"><span>قوة الحماية</span><b>96%</b></div><div class="score-track"><div class="score-fill" style="--v:.96"></div></div></div>
+    </div>
+    <div class="feature reveal">
+      <div class="ic">💳</div>
+      <h3>مدفوعات Stripe Connect</h3>
+      <p>اربط حسابك البنكي، واستقبل أموالك مباشرة. المنصة لا تلمس أموال التجار إطلاقًا — رسوم تطبيق ثابتة $6 فقط لكل بيع.</p>
+      <div class="score" aria-hidden="true"><div class="score-head"><span>جاهزية الدفع</span><b>84%</b></div><div class="score-track"><div class="score-fill" style="--v:.84"></div></div></div>
+    </div>
+    <div class="feature reveal">
+      <svg class="art" viewBox="0 0 200 130" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-bottom:16px">
+        <line x1="18" y1="12" x2="18" y2="106"/>
+        <line x1="18" y1="106" x2="188" y2="106"/>
+        <rect x="34" y="76" width="18" height="30" rx="3" fill="rgba(169,215,245,.14)"/>
+        <rect x="64" y="62" width="18" height="44" rx="3" fill="rgba(169,215,245,.20)"/>
+        <rect x="94" y="70" width="18" height="36" rx="3" fill="rgba(169,215,245,.14)"/>
+        <rect x="124" y="44" width="18" height="62" rx="3" fill="rgba(169,215,245,.26)"/>
+        <rect x="154" y="28" width="18" height="78" rx="3" fill="rgba(169,215,245,.34)"/>
+        <polyline points="43,66 73,52 103,58 133,34 163,18" stroke="rgba(255,255,255,.85)"/>
+        <circle cx="163" cy="18" r="3.5" fill="currentColor" stroke="none"/>
+      </svg>
+      <h3>نموّ يُقاس بالأرقام</h3>
+      <p>لوحة تحكم حيّة بعدّادات متحركة ورسوم بيانية لحظية: مبيعاتك وقنواتك وأهدافك أمامك دائمًا، محدّثة مع كل عملية بيع.</p>
+    </div>
+  </section>
+
+  <!-- ===== Wizard ===== -->
+  <section class="wizard reveal" id="wizard"><span class="glass-edge" aria-hidden="true"></span>
+    <div class="wizard-head">
+      <h2>معالج إنشاء المتجر</h2>
+      <span class="tag">Smart Wizard</span>
+    </div>
+    <div class="sec-orn" aria-hidden="true"></div>
+    <div class="progress-shell"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-meta">
+      <span id="progressLabel">الخطوة 1 من 7</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="steps-dots" id="stepsDots"></div>
+
+    <!-- Panel 0 : Q1 -->
+    <div class="panel show" data-panel="0">
+      <div class="q-title">السؤال الأول: ما نوع متجرك؟</div>
+      <p class="q-sub">اختيارك يحدّد الأدوات التي نجهّزها لك: إدارة ملفات وروابط تحميل آمنة للمنتجات الرقمية، أو مخزون وشحن وتتبّع للمنتجات الملموسة.</p>
+      <div class="choices">
+        <button type="button" class="choice" data-q="storeType" data-v="digital">
+          <span class="ic">💾</span><b>متجر منتجات رقمية</b>
+          <span>ملفات، كورسات، كتب، برامج… تسليم فوري بروابط تحميل موقّعة وآمنة حتى 10GB للملف.</span>
+        </button>
+        <button type="button" class="choice" data-q="storeType" data-v="physical">
+          <span class="ic">📦</span><b>متجر منتجات ملموسة</b>
+          <span>منتجات تُشحن للزبون: مخزون، حساب شحن تلقائي، تتبّع طلبات وإدارة مرتجعات.</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel 1 : Q2 -->
+    <div class="panel" data-panel="1">
+      <div class="q-title">السؤال الثاني: كيف تريد بناء متجرك؟</div>
+      <p class="q-sub">يمكنك التبديل بين الطريقتين لاحقًا في أي وقت من لوحة التحكم دون أن تفقد أي شيء بنيته.</p>
+      <div class="choices">
+        <button type="button" class="choice" data-q="buildMode" data-v="guided">
+          <span class="ic">🧭</span><b>بناء موجّه خطوة بخطوة</b>
+          <span>نرافقك خطوة بخطوة: الهوية، أول منتج، الدفع، النطاق، ثم النشر — مع شرح بجانب كل حقل.</span>
+        </button>
+        <button type="button" class="choice" data-q="buildMode" data-v="ai">
+          <span class="ic">✨</span><b>بناء تلقائي بالذكاء الاصطناعي</b>
+          <span>ارفع صورة تصميم أو ملف قالب أو اكتب وصفًا، ويبني الذكاء الاصطناعي متجرك كاملًا ثم تعدّله بسهولة.</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel 2 : Identity -->
+    <div class="panel" data-panel="2">
+      <div class="q-title">الخطوة 1: هوية المتجر</div>
+      <p class="q-sub">هذه الهوية هي أول ما يراه زبائنك، وهي أساس ثقتهم بمتجرك.</p>
+      <div class="field">
+        <label for="storeName">اسم المتجر</label>
+        <input type="text" id="storeName" placeholder="مثال: متجر النور الرقمي">
+        <p class="hint">اختر اسمًا قصيرًا وسهل التذكّر والنطق — سيظهر في نطاقك الفرعي وفواتير زبائنك.</p>
+      </div>
+      <div class="field">
+        <label for="storeColor">لون العلامة الرئيسي</label>
+        <div class="color-row">
+          <input type="color" id="storeColor" value="#a9d7f5">
+          <span style="color:var(--muted);font-size:.85rem">يُستخدم في الأزرار والعناوين وروابط متجرك.</span>
+        </div>
+        <p class="hint">لون واحد زاهٍ على خلفية هادئة يمنح متجرك مظهرًا احترافيًا مميزًا مثل تصميم PINEA المرجعي.</p>
+      </div>
+      <div class="field">
+        <label for="storeFont">خط المتجر</label>
+        <select id="storeFont">
+          <option value="geometric">هندسي نظيف — Geometric Sans</option>
+          <option value="classic">كلاسيكي أنيق — Classic Serif</option>
+          <option value="rounded">مستدير ودود — Rounded</option>
+        </select>
+        <p class="hint">الخط الهندسي النظيف هو الخيار المرجعي للمنصة: أرقام كبيرة واضحة وقراءة مريحة على كل الشاشات.</p>
+      </div>
+      <div class="field">
+        <label for="storeDesc">وصف المتجر</label>
+        <textarea id="storeDesc" placeholder="جملة أو جملتان تصفان ما تبيعه ولمن…"></textarea>
+        <p class="hint">يظهر هذا الوصف في نتائج البحث (SEO) وفي صفحة متجرك الرئيسية — اكتبه بلغة زبائنك.</p>
+      </div>
+    </div>
+
+    <!-- Panel 3 : First product -->
+    <div class="panel" data-panel="3">
+      <div class="q-title">الخطوة 2: أضف أول منتج</div>
+      <p class="q-sub" id="productSub">منتج واحد مكتمل أفضل من عشرة ناقصة — أكمل هذا المنتج وستتكرر العملية بسهولة مع الباقي.</p>
+      <div class="ai-box" id="aiBox" style="display:none;margin-bottom:18px">
+        <b>وضع الذكاء الاصطناعي مفعّل:</b>
+        <span style="color:var(--muted);font-size:.9rem;line-height:1.8"> ارفع صورة تصميم أو ملف قالب (ZIP/HTML) أو اكتب وصفًا في حقل الوصف أسفله، وسيولّد الذكاء الاصطناعي صفحة المنتج والمتجر كاملًا. (محاكاة في هذا النموذج الأول.)</span>
+      </div>
+      <div class="field">
+        <label for="productName">اسم المنتج</label>
+        <input type="text" id="productName" placeholder="مثال: كورس التسويق الرقمي الكامل">
+        <p class="hint">اسم واضح يصف الفائدة مباشرة يرفع نسبة النقر والشراء أكثر من الأسماء الغامضة.</p>
+      </div>
+      <div class="field">
+        <label for="productPrice">السعر (USD)</label>
+        <input type="text" id="productPrice" inputmode="decimal" placeholder="49.00">
+        <p class="hint">تذكير بالبنية المالية: رسوم المنصة ثابتة $6 على كل عملية بيع عبر Stripe Connect، والباقي يذهب مباشرة إلى حسابك.</p>
+      </div>
+      <div class="field" id="fileField">
+        <label for="productFile">ملف المنتج الرقمي</label>
+        <input type="text" id="productFile" placeholder="course-full-package.zip — حتى 10GB">
+        <p class="hint">يُرفع ملفك بتقنية الرفع المجزّأ Chunked Upload إلى تخزين معزول خاص بمتجرك، ويُفحص أمنيًا قبل النشر، ثم يُسلَّم للزبائن بروابط موقّعة منتهية الصلاحية.</p>
+      </div>
+      <div class="field" id="stockField" style="display:none">
+        <label for="productStock">الكمية بالمخزون</label>
+        <input type="text" id="productStock" inputmode="numeric" placeholder="100">
+        <p class="hint">تتبّع المخزون تلقائيًا وتنبيهك قبل النفاد — أساس إدارة المنتجات الملموسة والشحن والمرتجعات.</p>
+      </div>
+    </div>
+
+    <!-- Panel 4 : Payment -->
+    <div class="panel" data-panel="4">
+      <div class="q-title">الخطوة 3: ربط بوابة الدفع</div>
+      <p class="q-sub">نستخدم Stripe Connect: أموالك تصل إلى حسابك البنكي مباشرة، والمنصة لا تلمسها إطلاقًا.</p>
+      <div class="field">
+        <label for="payEmail">البريد الإلكتروني لحساب Stripe</label>
+        <input type="email" id="payEmail" placeholder="you@store.com">
+        <p class="hint">سيُفتح لك تدفّق Stripe Connect الآمن لإتمام التحقق البنكي (KYC) — المنصة لا ترى بياناتك البنكية أبدًا.</p>
+      </div>
+      <div class="field">
+        <label for="payCountry">بلد النشاط التجاري</label>
+        <select id="payCountry">
+          <option>المغرب</option><option>الإمارات</option><option>السعودية</option>
+          <option>فرنسا</option><option>ألمانيا</option><option>الولايات المتحدة</option><option>المملكة المتحدة</option>
+        </select>
+        <p class="hint">يحدّد البلد العملات ووسائل الدفع المتاحة لزبائنك ومتطلبات الامتثال الضريبي.</p>
+      </div>
+      <button type="button" class="btn btn-lime" id="connectStripeBtn" onclick="connectStripe()">ربط Stripe Connect</button>
+      <p class="ok-note" id="stripeStatus"></p>
+      <p class="hint" style="font-size:.8rem;color:var(--muted);line-height:1.8">ندعم البطاقات والمحافظ الرقمية والتحويلات، والفواتير التلقائية، والاسترداد، واشتراكات المنتجات الرقمية — مع كشف احتيال بالذكاء الاصطناعي في الوقت الفعلي. تنبيه صريح: هذه الخطوة محاكاة حاليًا — لا يوجد ربط فعلي بـ Stripe بعد؛ سيُربط حسابك بوضع اختبار Stripe (Test Mode) في خطوة لاحقة قبل استقبال أي مدفوعات حقيقية.</p>
+    </div>
+
+    <!-- Panel 5 : Subdomain -->
+    <div class="panel" data-panel="5">
+      <div class="q-title">الخطوة 4: نطاقك الفرعي المجاني</div>
+      <p class="q-sub">كل تاجر يحصل على نطاق فرعي مجاني مؤمّن بشهادة Wildcard SSL، ويمكنه ربط نطاق مخصص مجانًا لاحقًا.</p>
+      <div class="field">
+        <label for="slug">اسم النطاق الفرعي</label>
+        <div class="slug-row">
+          <input type="text" id="slug" placeholder="mystore">
+          <span class="suffix">.avilton.com</span>
+        </div>
+        <p class="ok-note" id="slugStatus"></p>
+        <p class="hint">أحرف إنجليزية صغيرة وأرقام وشرطات فقط. النطاق هو عنوان متجرك الدائم — اختره مطابقًا لاسم متجرك قدر الإمكان.</p>
+      </div>
+    </div>
+
+    <!-- Panel 6 : Preview & publish -->
+    <div class="panel" data-panel="6">
+      <div class="q-title">الخطوة 5: المعاينة وإنشاء الحساب</div>
+      <p class="q-sub">راجع ملخص متجرك ومعاينته الحية، ثم أنشئ حساب التاجر — يُحفظ متجرك مسودة أولًا، ويُفعَّل بعد إكمال التحقق بخطوتين (MFA).</p>
+      <div class="summary" id="summaryGrid"></div>
+      <div class="preview-card">
+        <div class="preview-top" id="previewTop">
+          <div style="font-weight:900;font-size:1.3rem" id="previewStore">متجرك</div>
+          <div style="font-size:.85rem;opacity:.85" id="previewDesc">وصف المتجر سيظهر هنا</div>
+        </div>
+        <div class="preview-body">
+          <div class="pname" id="previewProduct">أول منتج</div>
+          <div class="pprice" id="previewPrice">$0.00</div>
+          <p style="color:var(--muted);font-size:.85rem;margin-top:8px;line-height:1.8">صفحة منتج حقيقية قابلة للتعديل: سلة شراء Cart ودفع Checkout مدمجان ضمن متجرك المنشور.</p>
+        </div>
+      </div>
+
+      <!-- Merchant account (real registration via merchant-onboard) -->
+      <div class="account-box">
+        <div class="ab-title">🔐 حساب التاجر</div>
+        <p class="ab-sub">أنشئ حسابك الحقيقي على المنصة: تُحفظ بياناتك في قاعدة بيانات Avilton، ويُنشأ متجرك بحالة «مسودة» حتى تُكمل التحقق بخطوتين.</p>
+        <p class="err-note" id="onboardError" role="alert"></p>
+        <div class="field">
+          <label for="merchantEmail">البريد الإلكتروني للتاجر</label>
+          <input type="email" id="merchantEmail" autocomplete="email" placeholder="you@store.com">
+          <p class="hint">هذا بريد تسجيل الدخول إلى لوحة تحكم متجرك — يجب أن يكون فريدًا على المنصة كلها.</p>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="merchantPassword">كلمة مرور الحساب</label>
+          <input type="password" id="merchantPassword" autocomplete="new-password" placeholder="12 حرفًا على الأقل">
+          <p class="hint">12 حرفًا على الأقل — تُخزَّن مجزّأة (Hash) في الخادم ولا تصلنا كنص صريح أبدًا.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 7 : Success (real registration result) -->
+    <div class="panel" data-panel="7">
+      <div class="success">
+        <div class="big">✅</div>
+        <h3>تم إنشاء حساب التاجر ومتجرك بنجاح</h3>
+        <p>بريد الحساب: <b id="finalEmail">—</b><br>
+        نطاقك الفرعي المحجوز: <b dir="ltr" id="finalSlug">—</b><br>
+        حالة المتجر الآن: <b>مسودة — غير منشور بعد</b></p>
+        <p style="margin-top:14px">⚠️ <b>خطوة إلزامية باقية قبل التفعيل:</b> إكمال التحقق بخطوتين (MFA) — لن يُفعَّل حسابك ولن يُنشر متجرك قبل إتمامها. هذه هي الخطوة التالية مباشرة بعد هذا التسجيل.<br>
+        أدر منتجاتك ومبيعاتك وملفاتك من <a href="dashboard.html">لوحة تحكم التاجر</a>.</p>
+      </div>
+    </div>
+
+    <div class="wizard-foot">
+      <button type="button" class="btn btn-ghost" id="backBtn" onclick="go(-1)">→ السابق</button>
+      <button type="button" class="btn btn-lime" id="nextBtn" onclick="go(1)">التالي ←</button>
+    </div>
+  </section>
+
+  <div class="sec-orn" aria-hidden="true"></div>
+  <!-- ===== Merchant login (Phase D — wired live to merchant-login / merchant-mfa-enroll / merchant-mfa-verify) ===== -->
+  <section class="login reveal" id="login"><span class="glass-edge" aria-hidden="true"></span>
+    <div class="q-title">تسجيل دخول التاجر</div>
+    <p class="q-sub">عندك حساب تاجر على Avilton؟ سجّل دخولك بالبريد وكلمة المرور، ثم أكمل التحقق بخطوتين (MFA) للوصول إلى لوحة تحكم متجرك. الدخول حقيقي ومربوط بدوال المنصة الحية — لا جلسة تُمنح قبل إكمال الخطوتين.</p>
+    <p class="err-note" id="loginError" role="alert"></p>
+    <p class="ok-note" id="loginOk" role="status"></p>
+
+    <div id="loginStepCreds">
+      <div class="field">
+        <label for="loginEmail">البريد الإلكتروني</label>
+        <input type="email" id="loginEmail" autocomplete="username" placeholder="you@store.com">
+        <p class="hint">نفس البريد الذي أنشأت به حساب التاجر في المعالج أعلاه.</p>
+      </div>
+      <div class="field">
+        <label for="loginPassword">كلمة المرور</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="كلمة مرور حساب التاجر">
+      </div>
+      <div class="login-actions">
+        <button class="btn btn-lime" id="loginSubmit" type="button">تسجيل الدخول</button>
+      </div>
+    </div>
+
+    <div id="loginStepEnroll" hidden>
+      <p class="login-note">حسابك موجود وكلمة المرور صحيحة، لكنه <b>غير مفعّل بعد</b>: التحقق بخطوتين (MFA) إلزامي قبل أول دخول. أنشئ سرّ الإعداد أولًا — سيظهر <b>مرة واحدة فقط</b> — ثم أكّد أول رمز من تطبيق المصادقة لتفعيل حسابك والدخول مباشرة.</p>
+      <div class="login-actions">
+        <button class="btn btn-lime" id="enrollStart" type="button">إنشاء سرّ التحقق بخطوتين</button>
+        <button class="btn btn-ghost" id="enrollRestart" type="button">البدء من جديد</button>
+      </div>
+      <div id="enrollSecretBox" hidden>
+        <div class="field">
+          <label for="enrollSecret">سرّ الإعداد — أدخله يدويًا في تطبيق المصادقة</label>
+          <input type="text" id="enrollSecret" readonly dir="ltr">
+        </div>
+        <div class="field">
+          <label for="enrollUri">أو رابط الإعداد الكامل (otpauth)</label>
+          <input type="text" id="enrollUri" readonly dir="ltr">
+        </div>
+        <p class="login-note">⚠️ احفظ هذا السرّ الآن في مكان آمن — لن يظهر مرة أخرى في المنصة. بعد إضافته إلى تطبيق المصادقة (مثل Google Authenticator)، أدخل الرمز الحالي المكوّن من 6 أرقام:</p>
+        <div class="field">
+          <label for="enrollCode">رمز التحقق الأول</label>
+          <input type="text" class="code-in" id="enrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456">
+        </div>
+        <div class="login-actions">
+          <button class="btn btn-lime" id="enrollVerify" type="button">تأكيد الرمز وتفعيل الحساب</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loginStepTotp" hidden>
+      <p class="login-note">كلمة المرور صحيحة ✓ — بقيت خطوة واحدة: أدخل رمز التحقق بخطوتين من تطبيق المصادقة المرتبط بحسابك.</p>
+      <div class="field">
+        <label for="loginCode">رمز التحقق (6 أرقام)</label>
+        <input type="text" class="code-in" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456">
+      </div>
+      <div class="login-actions">
+        <button class="btn btn-lime" id="totpSubmit" type="button">تأكيد الرمز والدخول</button>
+        <button class="btn btn-ghost" id="totpRestart" type="button">البدء من جديد</button>
+      </div>
+    </div>
+
+    <div id="loginStepDone" hidden>
+      <p class="login-note" id="loginDoneText">تم تسجيل الدخول بنجاح ✓</p>
+      <div class="login-actions">
+        <a class="btn btn-lime" href="dashboard.html" style="text-decoration:none;display:inline-block">الذهاب إلى لوحة التحكم ←</a>
+        <button class="btn btn-ghost" id="loginLogout" type="button">تسجيل الخروج</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Avilton ACCC — منصة المتاجر متعددة المستأجرين · نموذج أول Prototype<br>
+    أمان بمستوى البنوك · Stripe Connect · رفع مجزّأ حتى 10GB+
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var STEP_NAMES = ["نوع المتجر","طريقة البناء","هوية المتجر","أول منتج","ربط الدفع","النطاق الفرعي","المعاينة وإنشاء الحساب","تم إنشاء الحساب"];
+  var TOTAL = 7; // panels 0..6 are steps; 7 = success
+  var state = { step:0, storeType:null, buildMode:null, stripeConnected:false, onboarding:false, merchant:null };
+
+  /* ===== Real merchant registration (Supabase Edge Function: merchant-onboard) =====
+     المفتاح العام anon آمن في الواجهة بطبيعته؛ لا مفاتيح سرية هنا إطلاقًا. */
+  var ONBOARD_URL = "https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/merchant-onboard";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
+
+  var panels = document.querySelectorAll(".panel");
+  var fill = document.getElementById("progressFill");
+  var label = document.getElementById("progressLabel");
+  var pct = document.getElementById("progressPct");
+  var dotsBox = document.getElementById("stepsDots");
+  var backBtn = document.getElementById("backBtn");
+  var nextBtn = document.getElementById("nextBtn");
+
+  STEP_NAMES.forEach(function(name,i){
+    var d = document.createElement("span");
+    d.className = "dot"; d.textContent = (i+1)+". "+name; d.id = "dot-"+i;
+    dotsBox.appendChild(d);
+  });
+
+  function toast(msg){
+    var t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+  }
+
+  function render(){
+    panels.forEach(function(p,i){ p.classList.toggle("show", i===state.step); });
+    var shown = Math.min(state.step+1, TOTAL);
+    var percent = Math.round((state.step/(TOTAL-1))*100);
+    if(state.step===7) percent = 100;
+    fill.style.transform = "scaleX(" + (percent/100) + ")";
+    pct.textContent = percent + "%";
+    label.textContent = state.step===7 ? "اكتمل الإنشاء" : ("الخطوة "+shown+" من "+TOTAL);
+    STEP_NAMES.forEach(function(_,i){
+      var d = document.getElementById("dot-"+i);
+      d.classList.toggle("active", i===state.step);
+      d.classList.toggle("done", i<state.step);
+    });
+    backBtn.style.visibility = (state.step===0 || state.step===7) ? "hidden" : "visible";
+    nextBtn.textContent = state.step===6 ? "🚀 أنشئ الحساب والمتجر" : (state.step===7 ? "الذهاب إلى لوحة التحكم" : "التالي ←");
+    if(state.step===3){
+      var digital = state.storeType !== "physical";
+      document.getElementById("fileField").style.display = digital ? "" : "none";
+      document.getElementById("stockField").style.display = digital ? "none" : "";
+      document.getElementById("aiBox").style.display = state.buildMode==="ai" ? "" : "none";
+    }
+    if(state.step===6) buildPreview();
+  }
+
+  function val(id){ var el = document.getElementById(id); return el ? el.value.trim() : ""; }
+
+  function validate(){
+    switch(state.step){
+      case 0: if(!state.storeType){ toast("اختر نوع متجرك أولًا للمتابعة"); return false; } return true;
+      case 1: if(!state.buildMode){ toast("اختر طريقة بناء متجرك أولًا"); return false; } return true;
+      case 2:
+        if(!val("storeName")){ toast("أدخل اسم المتجر — هو هوية علامتك أمام الزبائن"); return false; }
+        return true;
+      case 3:
+        if(!val("productName")){ toast("أدخل اسم أول منتج"); return false; }
+        if(!val("productPrice")){ toast("أدخل سعر المنتج"); return false; }
+        return true;
+      case 4:
+        if(!state.stripeConnected){ toast("اربط Stripe Connect أولًا لتتمكن من استقبال المدفوعات"); return false; }
+        return true;
+      case 5:
+        if(!/^[a-z0-9-]+$/.test(val("slug"))){ toast("اختر نطاقًا فرعيًا صالحًا (أحرف إنجليزية صغيرة وأرقام وشرطات)"); return false; }
+        return true;
+      case 6:
+        var mEmail = val("merchantEmail");
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mEmail)){ showOnboardError("أدخل بريدًا إلكترونيًا صالحًا لحساب التاجر."); return false; }
+        if(val("merchantPassword").length < 12){ showOnboardError("كلمة المرور قصيرة — 12 حرفًا على الأقل."); return false; }
+        hideOnboardError();
+        return true;
+      default: return true;
+    }
+  }
+
+  function buildPreview(){
+    var name = val("storeName") || "متجرك";
+    var color = document.getElementById("storeColor").value || "#b8e62e";
+    var top = document.getElementById("previewTop");
+    top.style.background = "linear-gradient(120deg,#141c15,"+color+"55)";
+    document.getElementById("previewStore").textContent = name;
+    document.getElementById("previewDesc").textContent = val("storeDesc") || "وصف المتجر سيظهر هنا";
+    document.getElementById("previewProduct").textContent = val("productName") || "أول منتج";
+    var price = parseFloat(val("productPrice")) || 0;
+    document.getElementById("previewPrice").textContent = "$" + price.toFixed(2);
+    var typeLabel = state.storeType==="physical" ? "منتجات ملموسة" : "منتجات رقمية";
+    var modeLabel = state.buildMode==="ai" ? "تلقائي بالذكاء الاصطناعي" : "موجّه خطوة بخطوة";
+    var slug = val("slug") || "mystore";
+    document.getElementById("summaryGrid").innerHTML =
+      "<div><span>اسم المتجر</span><b>"+escapeHtml(name)+"</b></div>"+
+      "<div><span>نوع المتجر</span><b>"+typeLabel+"</b></div>"+
+      "<div><span>طريقة البناء</span><b>"+modeLabel+"</b></div>"+
+      "<div><span>الدفع</span><b>Stripe — يُربط بوضع الاختبار في خطوة لاحقة</b></div>"+
+      "<div><span>النطاق الفرعي</span><b dir='ltr'>"+escapeHtml(slug)+".avilton.com</b></div>"+
+      "<div><span>رسوم المنصة</span><b>$6 ثابتة لكل عملية بيع</b></div>";
+  }
+  function escapeHtml(s){ return s.replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  function showOnboardError(msg){
+    var box = document.getElementById("onboardError");
+    if(box){ box.textContent = msg; box.classList.add("show"); }
+    toast(msg);
+  }
+  function hideOnboardError(){
+    var box = document.getElementById("onboardError");
+    if(box){ box.textContent = ""; box.classList.remove("show"); }
+  }
+
+  /* إنشاء حساب التاجر الحقيقي عبر دالة merchant-onboard.
+     خريطة الحقول: tenant_name وstore_name كلاهما من حقل «اسم المتجر» —
+     لا يوجد حقل شركة منفصل في الـWizard، والدالة تشتق tenants.slug من النطاق الفرعي. */
+  function submitOnboarding(){
+    if(state.onboarding) return;
+    state.onboarding = true;
+    hideOnboardError();
+    nextBtn.disabled = true;
+    nextBtn.textContent = "جارٍ إنشاء حسابك…";
+    var storeName = val("storeName");
+    var body = {
+      email: val("merchantEmail"),
+      password: val("merchantPassword"),
+      tenant_name: storeName,
+      store_name: storeName,
+      store_type: state.storeType,
+      build_mode: state.buildMode,
+      subdomain: val("slug")
+    };
+    fetch(ONBOARD_URL, {
+      method: "POST",
+      headers: {
+        "apikey": ANON_KEY,
+        "Authorization": "Bearer " + ANON_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    }).then(function(res){
+      return res.text().then(function(text){
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch(e) { data = null; }
+        return { status: res.status, data: data };
+      });
+    }).then(function(r){
+      state.onboarding = false;
+      nextBtn.disabled = false;
+      if(r.status === 201 && r.data){
+        state.merchant = r.data;
+        document.getElementById("finalEmail").textContent = body.email;
+        document.getElementById("finalSlug").textContent = (r.data.subdomain || body.subdomain) + ".avilton.com";
+        state.step = 7; render();
+        toast(r.data.message_ar || "تم إنشاء حساب التاجر ومتجره (مسودة).");
+        document.getElementById("wizard").scrollIntoView({behavior:"smooth", block:"start"});
+      } else {
+        nextBtn.textContent = "🚀 أنشئ الحساب والمتجر";
+        var msg = (r.data && r.data.message_ar) ? r.data.message_ar
+          : "حدث خطأ غير متوقع — حاول مجددًا.";
+        showOnboardError(msg); // نبقى في نفس الخطوة للتصحيح
+      }
+    }).catch(function(){
+      state.onboarding = false;
+      nextBtn.disabled = false;
+      nextBtn.textContent = "🚀 أنشئ الحساب والمتجر";
+      showOnboardError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
+    });
+  }
+
+  window.go = function(dir){
+    if(dir>0){
+      if(state.step===7){ window.location.href = "dashboard.html"; return; }
+      if(!validate()) return;
+      if(state.step===6){ submitOnboarding(); return; }
+      state.step++;
+    } else {
+      if(state.step>0) state.step--;
+    }
+    render();
+    document.getElementById("wizard").scrollIntoView({behavior:"smooth", block:"start"});
+  };
+
+  window.startWizard = function(){
+    document.getElementById("wizard").scrollIntoView({behavior:"smooth"});
+  };
+
+  window.connectStripe = function(){
+    var email = val("payEmail");
+    var st = document.getElementById("stripeStatus");
+    if(!email || email.indexOf("@")<0){ st.style.color="#ff9d9d"; st.textContent = "أدخل بريدًا إلكترونيًا صالحًا لبدء ربط Stripe Connect."; return; }
+    var btn = document.getElementById("connectStripeBtn");
+    btn.disabled = true; btn.textContent = "جارٍ فتح Stripe Connect الآمن…";
+    setTimeout(function(){
+      state.stripeConnected = true;
+      btn.textContent = "✓ تم حفظ خطوة الدفع (الربط الفعلي لاحقًا)";
+      st.style.color = "var(--lime)";
+      st.textContent = "تم حفظ بيانات هذه الخطوة (محاكاة) — لا يوجد ربط فعلي بـ Stripe بعد؛ سيُربط حسابك بوضع اختبار Stripe (Test Mode) في خطوة لاحقة.";
+      toast("تم حفظ خطوة الدفع — الربط الفعلي بـ Stripe لاحقًا بوضع الاختبار");
+    }, 900);
+  };
+
+  // Choice cards
+  document.querySelectorAll(".choice").forEach(function(card){
+    card.addEventListener("click", function(){
+      var q = card.getAttribute("data-q");
+      state[q] = card.getAttribute("data-v");
+      document.querySelectorAll('.choice[data-q="'+q+'"]').forEach(function(c){ c.classList.remove("selected"); });
+      card.classList.add("selected");
+      if(q==="storeType"){
+        var slugInput = document.getElementById("slug");
+        if(!slugInput.value) slugInput.value = "";
+      }
+      setTimeout(function(){ window.go(1); }, 260);
+    });
+  });
+
+  // Slug live check (simulated availability)
+  var slugInput = document.getElementById("slug");
+  slugInput.addEventListener("input", function(){
+    slugInput.value = slugInput.value.toLowerCase().replace(/[^a-z0-9-]/g,"");
+    var st = document.getElementById("slugStatus");
+    if(slugInput.value.length>=3){ st.textContent = "✓ "+slugInput.value+".avilton.com متاح"; }
+    else if(slugInput.value.length>0){ st.textContent = "أكمل 3 أحرف على الأقل…"; }
+    else { st.textContent = ""; }
+  });
+
+  // Suggest slug from store name
+  document.getElementById("storeName").addEventListener("change", function(){
+    if(!slugInput.value){
+      slugInput.value = this.value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,24);
+      slugInput.dispatchEvent(new Event("input"));
+    }
+  });
+
+  // Animated counters (hero)
+  function animateCounters(){
+    document.querySelectorAll(".counter").forEach(function(el){
+      var target = parseFloat(el.getAttribute("data-target"));
+      if(REDUCED){ el.textContent = target; return; }
+      var dur = 2000, t0 = null;
+      function tick(ts){
+        if(!t0) t0 = ts;
+        var p = Math.min((ts-t0)/dur, 1);
+        var eased = p>=1 ? 1 : 1 - Math.pow(2, -10*p);
+        el.textContent = Math.round(target * eased);
+        if(p<1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+  if("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ animateCounters(); io.disconnect(); } });
+    }, {threshold:.3});
+    io.observe(document.querySelector(".hero-stats"));
+  } else { animateCounters(); }
+
+
+  // Scroll reveal — fluid, water-like appearance
+  var revealEls = document.querySelectorAll(".reveal");
+  if(REDUCED || !("IntersectionObserver" in window)){
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  } else {
+    var rio = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          var el = e.target;
+          var sibs = Array.prototype.filter.call(el.parentNode.children, function(c){ return c.classList && c.classList.contains("reveal"); });
+          var idx = sibs.indexOf(el);
+          el.style.transitionDelay = (idx>0 ? Math.min(idx,4)*0.12 : 0) + "s";
+          el.classList.add("in");
+          setTimeout(function(){ el.style.transitionDelay = ""; }, 1500);
+          rio.unobserve(el);
+        }
+      });
+    }, {threshold:.08, rootMargin:"0px 0px -40px 0px"});
+    revealEls.forEach(function(el){ rio.observe(el); });
+  }
+
+  render();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var root = document.documentElement;
+  var btn = document.getElementById("themeToggle");
+  function paint(){ if(btn) btn.textContent = root.getAttribute("data-theme")==="light" ? "\u2600\uFE0F" : "\uD83C\uDF19"; }
+  function applyTheme(next){
+    root.setAttribute("data-theme", next);
+    try{ localStorage.setItem("avilton-theme", next); }catch(e){}
+    paint();
+  }
+  paint();
+  if(btn){
+    btn.addEventListener("click", function(){
+      var next = root.getAttribute("data-theme")==="light" ? "dark" : "light";
+      if(REDUCED || !document.startViewTransition){ applyTheme(next); return; }
+      var r = btn.getBoundingClientRect();
+      var x = r.left + r.width/2, y = r.top + r.height/2;
+      var end = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      var vt = document.startViewTransition(function(){ applyTheme(next); });
+      if(vt && vt.ready){
+        vt.ready.then(function(){
+          root.animate(
+            { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + end + "px at " + x + "px " + y + "px)"] },
+            { duration: 780, easing: "cubic-bezier(.22,1,.36,1)", pseudoElement: "::view-transition-new(root)" }
+          );
+        }).catch(function(){});
+      }
+    });
+  }
+  /* Reduced motion: force instant scrolling everywhere (wizard steps included) — patches the API, never the wizard script itself */
+  if(REDUCED && Element.prototype.scrollIntoView){
+    var _siv = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function(opts){
+      if(opts && typeof opts === "object"){
+        var o = {}; for(var k in opts) o[k] = opts[k]; o.behavior = "auto"; opts = o;
+      }
+      return _siv.call(this, opts);
+    };
+  }
+  /* Gentle pointer parallax on floating layers — translate property only, rAF-throttled */
+  var layers = document.querySelectorAll("[data-depth]");
+  if(!REDUCED && layers.length && window.matchMedia && window.matchMedia("(pointer:fine)").matches){
+    var tx = 0, ty = 0, cx = 0, cy = 0, rafId = null;
+    function update(){
+      cx += (tx - cx) * .055; cy += (ty - cy) * .055;
+      layers.forEach(function(el){
+        var d = parseFloat(el.getAttribute("data-depth")) || 10;
+        el.style.translate = (cx * d).toFixed(1) + "px " + (cy * d).toFixed(1) + "px";
+      });
+      if(Math.abs(tx - cx) > .0005 || Math.abs(ty - cy) > .0005){ rafId = requestAnimationFrame(update); }
+      else { rafId = null; }
+    }
+    document.addEventListener("pointermove", function(e){
+      tx = e.clientX / window.innerWidth - .5;
+      ty = e.clientY / window.innerHeight - .5;
+      if(!rafId) rafId = requestAnimationFrame(update);
+    }, { passive:true });
+  }
+})();
+</script>
+
+<script>
+/* ===== PINEA sheet tilt: one gentle perspective movement on the hero sheet only ===== */
+(function(){
+  "use strict";
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var FINE = !!(window.matchMedia && window.matchMedia("(pointer:fine)").matches);
+  if(REDUCED || !FINE) return;
+  var hero = document.querySelector(".hero");
+  if(!hero) return;
+  /* Release the filled entrance animation so the sheet itself can tilt */
+  setTimeout(function(){ hero.style.animation = "none"; }, 1400);
+  var tx = 0, ty = 0, cx = 0, cy = 0, rafId = null, resetTimer = null;
+  function loop(){
+    cx += (tx - cx) * .045; cy += (ty - cy) * .045;
+    hero.style.transform = "perspective(1300px) rotateX(" + (-cy * 1.15).toFixed(2) + "deg) rotateY(" + (cx * 1.15).toFixed(2) + "deg)";
+    if(Math.abs(tx - cx) > .0005 || Math.abs(ty - cy) > .0005){ rafId = requestAnimationFrame(loop); }
+    else { rafId = null; }
+  }
+  hero.addEventListener("pointermove", function(e){
+    if(e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+    if(resetTimer){ clearTimeout(resetTimer); resetTimer = null; }
+    var r = hero.getBoundingClientRect();
+    if(!r.width || !r.height) return;
+    tx = (e.clientX - r.left) / r.width - .5;
+    ty = (e.clientY - r.top) / r.height - .5;
+    if(!rafId) rafId = requestAnimationFrame(loop);
+  }, { passive:true });
+  hero.addEventListener("pointerleave", function(){
+    tx = 0; ty = 0;
+    if(!rafId) rafId = requestAnimationFrame(loop);
+    resetTimer = setTimeout(function(){ hero.style.transform = ""; resetTimer = null; }, 900);
+  });
+})();
+</script>
+
+<script>
+/* ===== PINEA scene depth: pointer parallax across forest / mist / sheet — translate property only, heavy damping (lerp .04) ===== */
+(function(){
+  "use strict";
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var FINE = !!(window.matchMedia && window.matchMedia("(pointer:fine)").matches);
+  if(REDUCED || !FINE) return;
+  var layers = document.querySelectorAll("[data-scene-depth]");
+  if(!layers.length) return;
+  var tx = 0, ty = 0, cx = 0, cy = 0, rafId = null;
+  function update(){
+    cx += (tx - cx) * .04; cy += (ty - cy) * .04;
+    layers.forEach(function(el){
+      var d = parseFloat(el.getAttribute("data-scene-depth")) || 10;
+      el.style.translate = (cx * d).toFixed(1) + "px " + (cy * d).toFixed(1) + "px";
+    });
+    if(Math.abs(tx - cx) > .0004 || Math.abs(ty - cy) > .0004){ rafId = requestAnimationFrame(update); }
+    else { rafId = null; }
+  }
+  document.addEventListener("pointermove", function(e){
+    tx = e.clientX / window.innerWidth - .5;
+    ty = e.clientY / window.innerHeight - .5;
+    if(!rafId) rafId = requestAnimationFrame(update);
+  }, { passive:true });
+})();
+</script>
+
+<script>
+/* ===== Soft LED glow cycler: --led changes every exactly 5000ms, all boxes synchronized via :root ===== */
+(function(){
+  "use strict";
+  var COLORS = ["#57a8ff","#9a7bff","#ff7bc0","#4fe08a","#45d5f0","#ffa14f"]; /* blue → violet → pink → green → cyan → orange */
+  var root = document.documentElement;
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if(REDUCED){ root.style.setProperty("--led", "#a9d7f5"); return; } /* static glacier, no interval */
+  root.style.setProperty("--led", COLORS[0]);
+  var i = 0;
+  setInterval(function(){
+    i = (i + 1) % COLORS.length;
+    root.style.setProperty("--led", COLORS[i]); /* one style write per 5s; cards blend via box-shadow .8s transition — no layout, no reflow */
+  }, 5000);
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  /* ===== Merchant login (Phase D) — كتلة مستقلة تمامًا عن كتلة ربط المعالج المحمية أعلاه.
+     تربط واجهة الدخول بالدوال الحية المنشورة أصلًا:
+       merchant-login        {email, password}        → mfa_required | ok+refresh_token | أخطاء بعقد موحّد
+       merchant-mfa-enroll   {email, password}        → secret_base32 + otpauth_uri (تظهر مرة واحدة)
+       merchant-mfa-verify   {email, password, code}  → activated | ok + refresh_token
+     الجلسة: يُحفظ رمز التحديث (Refresh Token) في sessionStorage فقط — يعيش طوال
+     جلسة التبويب ويُمسح بإغلاقه، ولا يُكتب في localStorage ولا في أي Cookie.
+     الرمز غير شفاف (opaque) وليس JWT لـ PostgREST: الوصول للبيانات يمرّ عبر
+     الدوال فقط، وبوابة اللوحة بوابة واجهة لا طبقة أمان خادمية (موثّق بصدق).
+     كلمة المرور تبقى في ذاكرة هذه الكتلة أثناء التدفق فقط ولا تُحفظ أبدًا. */
+  var FN_BASE = "https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/";
+  var LOGIN_URL = FN_BASE + "merchant-login";
+  var ENROLL_URL = FN_BASE + "merchant-mfa-enroll";
+  var VERIFY_URL = FN_BASE + "merchant-mfa-verify";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
+  var SESSION_KEY = "avilton.session.v1";
+
+  function $(id){ return document.getElementById(id); }
+  var errBox = $("loginError"), okBox = $("loginOk");
+  var steps = { creds: $("loginStepCreds"), enroll: $("loginStepEnroll"), totp: $("loginStepTotp"), done: $("loginStepDone") };
+  var pending = { email: "", password: "" }; // ذاكرة فقط — تُصفَّر عند اكتمال الدخول أو إعادة البدء
+  var busy = false;
+
+  function showError(msg){ errBox.textContent = msg || "حدث خطأ غير متوقع — حاول مجددًا."; errBox.classList.add("show"); }
+  function hideError(){ errBox.textContent = ""; errBox.classList.remove("show"); }
+  function showOk(msg){ okBox.textContent = msg || ""; okBox.classList.toggle("show", !!msg); }
+  function setStep(name){
+    Object.keys(steps).forEach(function(k){ steps[k].hidden = (k !== name); });
+  }
+  /* Phase C (BUTTON-SPEC §4): حالة التحميل = Spinner داخل الزر عبر صنف
+     is-loading — التسمية لا تُستبدل نصيًا أبدًا، فتبقى أبعاد الزر مطابقة
+     لحالة السكون (صفر قفزة تخطيط). وسائط busyText/idleText باقية في
+     التوقيع لتوافق مواقع النداء ولا تُستخدم بعد الآن. */
+  function setBusy(btn, on, busyText, idleText){
+    btn.disabled = on;
+    btn.classList.toggle("is-loading", on);
+  }
+
+  /* --- الجلسة (sessionStorage) --- */
+  function saveSession(data, email){
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+        refresh_token: data.refresh_token,
+        refresh_expires_at: data.refresh_expires_at || null,
+        user_id: data.user_id || null,
+        tenant_id: data.tenant_id || null,
+        email: email,
+        saved_at: new Date().toISOString()
+      }));
+    } catch(e) { /* تخزين غير متاح: يبقى الدخول معروضًا كنجاح لكن اللوحة ستطلب الدخول */ }
+  }
+  function loadSession(){
+    try {
+      var raw = sessionStorage.getItem(SESSION_KEY);
+      if(!raw) return null;
+      var s = JSON.parse(raw);
+      if(!s || !s.refresh_token) return null;
+      if(s.refresh_expires_at && Date.parse(s.refresh_expires_at) <= Date.now()) return null;
+      return s;
+    } catch(e) { return null; }
+  }
+  function clearSession(){ try { sessionStorage.removeItem(SESSION_KEY); } catch(e) {} }
+
+  function callFn(url, body){
+    return fetch(url, {
+      method: "POST",
+      headers: {
+        "apikey": ANON_KEY,
+        "Authorization": "Bearer " + ANON_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    }).then(function(res){
+      return res.text().then(function(text){
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch(e) { data = null; }
+        return { status: res.status, data: data };
+      });
+    });
+  }
+
+  /* عرض خطأ الدالة كما هو: message_ar في مكانه، بلا أي تجاوز لحالات القفل/التعطيل. */
+  function surfaceError(r){
+    var msg = (r.data && r.data.message_ar) ? r.data.message_ar : "حدث خطأ غير متوقع — حاول مجددًا.";
+    showError(msg);
+  }
+
+  function completeLogin(data, email, btn, idleText){
+    if(btn) setBusy(btn, false, "", idleText);
+    saveSession(data, email);
+    pending.password = "";
+    hideError();
+    showOk(data.message_ar || "تم تسجيل الدخول.");
+    $("loginDoneText").textContent = "تم تسجيل الدخول بنجاح ✓ — حساب التاجر: " + email;
+    setStep("done");
+  }
+
+  function restart(){
+    pending = { email: "", password: "" };
+    hideError(); showOk("");
+    $("loginPassword").value = "";
+    $("loginCode").value = "";
+    $("enrollCode").value = "";
+    $("enrollSecretBox").hidden = true;
+    $("enrollStart").disabled = false;
+    setStep("creds");
+  }
+
+  /* --- الخطوة 1: البريد + كلمة المرور → merchant-login --- */
+  $("loginSubmit").addEventListener("click", function(){
+    if(busy) return;
+    hideError(); showOk("");
+    var email = $("loginEmail").value.trim().toLowerCase();
+    var password = $("loginPassword").value;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ showError("أدخل بريدًا إلكترونيًا صالحًا."); return; }
+    if(!password){ showError("أدخل كلمة المرور."); return; }
+    var btn = $("loginSubmit");
+    busy = true; setBusy(btn, true, "جارٍ التحقق…", "تسجيل الدخول");
+    callFn(LOGIN_URL, { email: email, password: password }).then(function(r){
+      busy = false; setBusy(btn, false, "", "تسجيل الدخول");
+      if(r.status === 200 && r.data && r.data.status === "mfa_required"){
+        pending = { email: email, password: password };
+        hideError(); showOk(r.data.message_ar || "كلمة المرور صحيحة — أكمل التحقق بخطوتين.");
+        setStep("totp");
+        $("loginCode").focus();
+        return;
+      }
+      if(r.status === 200 && r.data && r.data.status === "ok" && r.data.refresh_token){
+        /* مسار احتياطي موثّق في الدالة: حساب مفعّل بلا MFA (لا يحدث في التشغيل الطبيعي) */
+        completeLogin(r.data, email, null, "");
+        return;
+      }
+      if(r.data && r.data.code === "mfa_enrollment_required"){
+        pending = { email: email, password: password };
+        hideError();
+        showOk("حسابك بانتظار إكمال التحقق بخطوتين — أكمل الإعداد أدناه لتفعيله.");
+        setStep("enroll");
+        return;
+      }
+      /* invalid_credentials (400) / account_locked (423) / account_disabled /
+         account_inactive / tenant_inactive (403) / أخطاء الخادم — كلها تُعرض كما هي */
+      surfaceError(r);
+    }).catch(function(){
+      busy = false; setBusy(btn, false, "", "تسجيل الدخول");
+      showError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
+    });
+  });
+
+  /* --- مسار pending_mfa: إنشاء سرّ MFA → merchant-mfa-enroll --- */
+  $("enrollStart").addEventListener("click", function(){
+    if(busy || !pending.email) return;
+    hideError(); showOk("");
+    var btn = $("enrollStart");
+    busy = true; setBusy(btn, true, "جارٍ إنشاء السرّ…", "إنشاء سرّ التحقق بخطوتين");
+    callFn(ENROLL_URL, { email: pending.email, password: pending.password }).then(function(r){
+      busy = false; setBusy(btn, false, "", "إنشاء سرّ التحقق بخطوتين");
+      if(r.status === 200 && r.data && r.data.secret_base32){
+        $("enrollSecret").value = r.data.secret_base32;
+        $("enrollUri").value = r.data.otpauth_uri || "";
+        $("enrollSecretBox").hidden = false;
+        btn.disabled = true; /* السرّ يُعرض مرة واحدة — لا إعادة إنشاء من نفس الشاشة */
+        showOk(r.data.message_ar || "تم إنشاء سرّ التحقق بخطوتين.");
+        return;
+      }
+      if(r.data && r.data.code === "invalid_credentials"){ restart(); }
+      surfaceError(r);
+    }).catch(function(){
+      busy = false; setBusy(btn, false, "", "إنشاء سرّ التحقق بخطوتين");
+      showError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
+    });
+  });
+
+  /* --- التحقق من الرمز → merchant-mfa-verify (تفعيل pending أو عامل ثانٍ) --- */
+  function submitCode(codeEl, btn, idleText){
+    if(busy || !pending.email) return;
+    hideError(); showOk("");
+    var code = codeEl.value.trim();
+    if(!/^\d{6}$/.test(code)){ showError("أدخل رمز التحقق المكوّن من 6 أرقام."); return; }
+    busy = true; setBusy(btn, true, "جارٍ التأكيد…", idleText);
+    callFn(VERIFY_URL, { email: pending.email, password: pending.password, code: code }).then(function(r){
+      busy = false; setBusy(btn, false, "", idleText);
+      if(r.status === 200 && r.data && (r.data.status === "activated" || r.data.status === "ok") && r.data.refresh_token){
+        completeLogin(r.data, pending.email, null, "");
+        return;
+      }
+      if(r.data && r.data.code === "invalid_credentials"){ restart(); }
+      /* invalid_mfa_code (400): نبقى في نفس الخطوة للتصحيح — العدّاد/القفل عند الدالة */
+      surfaceError(r);
+    }).catch(function(){
+      busy = false; setBusy(btn, false, "", idleText);
+      showError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
+    });
+  }
+  $("totpSubmit").addEventListener("click", function(){ submitCode($("loginCode"), $("totpSubmit"), "تأكيد الرمز والدخول"); });
+  $("enrollVerify").addEventListener("click", function(){ submitCode($("enrollCode"), $("enrollVerify"), "تأكيد الرمز وتفعيل الحساب"); });
+  $("totpRestart").addEventListener("click", restart);
+  $("enrollRestart").addEventListener("click", restart);
+  $("loginLogout").addEventListener("click", function(){
+    clearSession(); restart(); showOk("تم تسجيل الخروج — أُزيلت الجلسة من هذا التبويب.");
+  });
+
+  /* جلسة قائمة في هذا التبويب؟ اعرض حالة «مسجّل» بدل نموذج الدخول. */
+  var existing = loadSession();
+  if(existing){
+    $("loginDoneText").textContent = "أنت مسجّل الدخول في هذا التبويب ✓ — حساب التاجر: " + (existing.email || "");
+    setStep("done");
+  }
+})();
+
+</script>
+</body>
+</html>

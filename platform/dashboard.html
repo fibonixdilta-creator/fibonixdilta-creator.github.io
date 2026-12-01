@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avilton — لوحة تحكم التاجر</title>
+<script>
+(function(){
+  "use strict";
+  /* ===== Merchant analytics (Phase B) =====
+     تربط اللوحة بدالة merchant-analytics الحية: أرقام التاجر
+     الحقيقية من قاعدة البيانات (طلبات مدفوعة، إيراد، AOV، رسوم
+     $6، أداء منتجات، سلسلة يومية) بدل الأرقام الثابتة السابقة.
+     الجلسة: نفس مفتاح sessionStorage من المرحلة D، والرمز يُرسل
+     Bearer كما في نمط المنصة — الدالة تتحقق منه بنفسها وتعيد
+     أرقام مستأجر الجلسة فقط.
+     الصدق: الجلسات/التحويل/القنوات لا بيانات حقيقية لها بعد —
+     تبقى موسومة «بيانات تجريبية» بقيم «—» ولا تُخترع أرقامها. */
+  var SESSION_KEY = "avilton.session.v1";
+  var FN_URL = "https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/merchant-analytics";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
+  var RANGE_LABELS = { "7d": "آخر 7 أيام", "30d": "آخر 30 يومًا", "90d": "آخر 90 يومًا" };
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var currentRange = "30d";
+
+  function el(id){ return document.getElementById(id); }
+  function setText(id, txt){ var n = el(id); if(n) n.textContent = txt; }
+  function loadSession(){
+    try {
+      var raw = sessionStorage.getItem(SESSION_KEY);
+      if(!raw) return null;
+      var s = JSON.parse(raw);
+      if(!s || !s.refresh_token) return null;
+      if(s.refresh_expires_at && Date.parse(s.refresh_expires_at) <= Date.now()) return null;
+      return s;
+    } catch(e) { return null; }
+  }
+  function fmtInt(n){ return Number(n || 0).toLocaleString("en-US"); }
+  function fmtMoney(cents){
+    cents = Number(cents || 0);
+    var opts = (cents % 100 === 0)
+      ? { minimumFractionDigits: 0, maximumFractionDigits: 0 }
+      : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+    return "$" + (cents / 100).toLocaleString("en-US", opts);
+  }
+
+  /* ===== Sparkline redraw from a real series ===== */
+  function drawSpark(cv, pts){
+    if(!cv || !pts.length) return;
+    var dpr = window.devicePixelRatio || 1;
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if(!w || !cv.getContext) return;
+    cv.width = w * dpr; cv.height = h * dpr;
+    var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+    var max = Math.max.apply(null, pts), min = Math.min.apply(null, pts);
+    var stepX = pts.length > 1 ? w / (pts.length - 1) : w;
+    ctx.beginPath();
+    pts.forEach(function(v, i){
+      var x = i * stepX, y = h - ((v - min) / (max - min || 1)) * (h - 8) - 4;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = "#a9d7f5"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+    var grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "rgba(169,215,245,.35)"); grad.addColorStop(1, "rgba(169,215,245,0)");
+    ctx.fillStyle = grad; ctx.fill();
+  }
+
+  /* ===== Daily revenue bars from the function payload ===== */
+  function drawBars(series){
+    var bars = el("bars"), labels = el("barLabels");
+    if(!bars || !labels) return;
+    while(bars.firstChild) bars.removeChild(bars.firstChild);
+    while(labels.firstChild) labels.removeChild(labels.firstChild);
+    var W = 560, H = 190, base = 190, n = series.length;
+    var gap = n > 31 ? 2 : 6;
+    var bw = Math.max(2, (W - gap * (n + 1)) / n);
+    var maxV = 0;
+    series.forEach(function(d){ if(d.revenue_cents > maxV) maxV = d.revenue_cents; });
+    var step = Math.ceil(n / 10);
+    series.forEach(function(d, i){
+      var x = gap + i * (bw + gap);
+      var h = maxV > 0 ? Math.max(d.revenue_cents > 0 ? 2 : 0, Math.round((d.revenue_cents / maxV) * (H - 26))) : 0;
+      var y = base - h;
+      var rect = document.createElementNS(SVGNS, "rect");
+      rect.setAttribute("x", x); rect.setAttribute("y", y);
+      rect.setAttribute("width", bw); rect.setAttribute("height", h);
+      rect.setAttribute("rx", Math.min(8, bw / 2));
+      rect.setAttribute("fill", (maxV > 0 && d.revenue_cents === maxV) ? "#a9d7f5" : "rgba(255,255,255,.28)");
+      bars.appendChild(rect);
+      if(!REDUCED && h > 0){
+        rect.style.transformBox = "fill-box";
+        rect.style.transformOrigin = "50% 100%";
+        rect.style.transform = "scaleY(0)";
+        rect.style.transition = "transform 1.2s cubic-bezier(.22,1,.36,1) " + (Math.min(i, 12) * 0.04) + "s";
+        requestAnimationFrame(function(){ rect.style.transform = "scaleY(1)"; });
+      }
+      if(i % step === 0 || i === n - 1){
+        var parts = d.date.split("-");
+        var t = document.createElementNS(SVGNS, "text");
+        t.setAttribute("x", x + bw / 2); t.setAttribute("y", 212);
+        t.textContent = Number(parts[2]) + "/" + Number(parts[1]);
+        labels.appendChild(t);
+      }
+      if(maxV > 0 && d.revenue_cents === maxV){
+        var val = document.createElementNS(SVGNS, "text");
+        val.setAttribute("x", x + bw / 2); val.setAttribute("y", y - 7);
+        val.setAttribute("fill", "#a9d7f5");
+        val.setAttribute("font-size", "10"); val.setAttribute("text-anchor", "middle");
+        val.textContent = fmtMoney(d.revenue_cents);
+        labels.appendChild(val);
+      }
+    });
+  }
+
+  /* ===== Phase C: loading state — glass skeleton over the analytics
+     region + spinner inside the active range button (BUTTON-SPEC §4/§6).
+     All hooks null-guarded: this block may run before the DOM exists. ===== */
+  function clearLoading(){
+    var sk = el("anSkeleton");
+    if(sk) sk.hidden = true;
+    document.querySelectorAll('[data-view="overview"]').forEach(function(v){ v.classList.remove("an-loading"); });
+    document.querySelectorAll(".range-btn[data-range]").forEach(function(b){ b.classList.remove("is-loading"); });
+  }
+
+  /* ===== Render: payload -> DOM (single source of truth) ===== */
+  function renderAnalytics(p){
+    clearLoading();
+    var m = p.metrics;
+    document.querySelectorAll(".an-range-label").forEach(function(n){
+      n.textContent = RANGE_LABELS[p.range] || "";
+    });
+    if(p.store){
+      setText("anStoreName", p.store.name);
+      setText("anStoreSub", p.store.subdomain + ".avilton.com");
+      var meta = [];
+      meta.push(p.store.status === "published" ? "المتجر منشور" : "المتجر مسودة");
+      if(!p.account || !p.account.connect_status) meta.push("Stripe Connect غير مرتبط بعد");
+      else if(p.account.connect_status === "complete") meta.push("Stripe Connect مكتمل ✓");
+      else meta.push("Stripe Connect: " + p.account.connect_status);
+      setText("anStoreMeta", meta.join(" · "));
+    }
+    setText("kpiRevenue", fmtMoney(m.revenue_cents));
+    var share = m.orders_total > 0 ? Math.round(100 * m.orders_paid / m.orders_total) : 0;
+    var ring = el("revRingProg");
+    if(ring) ring.setAttribute("stroke-dasharray", (share / 100 * 326.7).toFixed(1) + " 326.7");
+    setText("kpiPaidShare", "نسبة الطلبات المدفوعة " + share + "%");
+    setText("kpiOrdersPaid", fmtInt(m.orders_paid));
+    setText("kpiOrdersSub", "من أصل " + fmtInt(m.orders_total) + " طلبًا في الفترة");
+    setText("kpiProducts", fmtInt(m.products_published));
+    setText("kpiProductsSub", "من أصل " + fmtInt(m.products_total) + " منتجًا في متجرك");
+    var empty = el("anEmpty");
+    if(empty) empty.hidden = m.orders_total !== 0;
+    setText("anChartTitle", "الإيراد اليومي — " + (RANGE_LABELS[p.range] || ""));
+    setText("anChartTotal", fmtMoney(m.revenue_cents));
+    drawBars(p.daily_series || []);
+    var mixD = p.sales_mix.digital, mixP = p.sales_mix.physical;
+    var mixTotal = mixD.revenue_cents + mixP.revenue_cents;
+    setText("anMixTotal", fmtMoney(m.revenue_cents));
+    setText("anMixDigitalPct", mixTotal > 0 ? Math.round(100 * mixD.revenue_cents / mixTotal) + "%" : "—");
+    setText("anMixPhysicalPct", mixTotal > 0 ? Math.round(100 * mixP.revenue_cents / mixTotal) + "%" : "—");
+    setText("anFeesInline", fmtMoney(m.application_fees_cents));
+    var C = 2 * Math.PI * 54;
+    var dShare = mixTotal > 0 ? mixD.revenue_cents / mixTotal : 0;
+    var donutD = el("donutDigital"), donutP = el("donutPhysical");
+    if(donutD && donutP){
+      if(mixTotal > 0){
+        donutD.setAttribute("stroke-dasharray", (C * dShare) + " " + C);
+        donutP.setAttribute("stroke-dasharray", (C * (1 - dShare)) + " " + C);
+        donutP.setAttribute("transform", "rotate(" + (dShare * 360) + " 66 66)");
+      } else {
+        donutD.setAttribute("stroke-dasharray", "0 " + C);
+        donutP.setAttribute("stroke-dasharray", "0 " + C);
+        donutP.removeAttribute("transform");
+      }
+    }
+    var body = el("anProductsBody");
+    if(body){
+      while(body.firstChild) body.removeChild(body.firstChild);
+      var tops = p.top_products || [];
+      if(!tops.length){
+        var tr0 = document.createElement("tr");
+        var td0 = document.createElement("td");
+        td0.setAttribute("colspan", "5");
+        td0.textContent = "لا مبيعات بعد في هذه الفترة — ستظهر منتجاتك الأفضل أداءً هنا فور أول بيع.";
+        tr0.appendChild(td0); body.appendChild(tr0);
+      } else {
+        tops.slice(0, 5).forEach(function(tp){
+          var tr = document.createElement("tr");
+          var tdT = document.createElement("td");
+          var b = document.createElement("b");
+          b.textContent = tp.title;
+          tdT.appendChild(b); tr.appendChild(tdT);
+          var tdType = document.createElement("td");
+          tdType.textContent = tp.product_type === "digital" ? "رقمي" : (tp.product_type === "physical" ? "ملموس" : "—");
+          tr.appendChild(tdType);
+          var tdPrice = document.createElement("td");
+          tdPrice.className = "price";
+          tdPrice.textContent = tp.price_cents === null || tp.price_cents === undefined ? "—" : fmtMoney(tp.price_cents);
+          tr.appendChild(tdPrice);
+          var tdUnits = document.createElement("td");
+          tdUnits.textContent = fmtInt(tp.units);
+          tr.appendChild(tdUnits);
+          var tdRev = document.createElement("td");
+          tdRev.className = "price";
+          tdRev.textContent = fmtMoney(tp.revenue_cents);
+          tr.appendChild(tdRev);
+          body.appendChild(tr);
+        });
+      }
+    }
+    setText("anAov", fmtMoney(m.aov_cents));
+    setText("anAovSub", "من " + fmtInt(m.orders_paid) + " طلبًا مدفوعًا في الفترة");
+    drawSpark(el("anSparkRevenue"), (p.daily_series || []).map(function(d){ return d.revenue_cents; }));
+    drawSpark(el("anSparkOrders"), (p.daily_series || []).map(function(d){ return d.orders; }));
+    setText("anStatus", "بيانات حقيقية من قاعدة بيانات متجرك · حُدّثت الآن");
+    var retry = el("anRetry");
+    if(retry) retry.hidden = true;
+  }
+
+  function showError(msg, code){
+    clearLoading();
+    setText("anStatus", msg);
+    var retry = el("anRetry");
+    if(retry) retry.hidden = false;
+    if(code === "invalid_session" || code === "missing_session"){
+      var gate = el("sessionGate");
+      if(gate) gate.hidden = false;
+    }
+  }
+
+  function loadAnalytics(range){
+    currentRange = range;
+    document.querySelectorAll(".range-btn[data-range]").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-range") === range);
+    });
+    var session = loadSession();
+    if(!session){
+      setText("anStatus", "سجّل الدخول لعرض بيانات متجرك الحقيقية");
+      return;
+    }
+    /* Phase C: skeleton + in-button spinner for the whole fetch window */
+    document.querySelectorAll(".range-btn[data-range]").forEach(function(b){
+      b.classList.toggle("is-loading", b.getAttribute("data-range") === range);
+    });
+    var skEl = el("anSkeleton");
+    if(skEl) skEl.hidden = false;
+    document.querySelectorAll('[data-view="overview"]').forEach(function(v){ v.classList.add("an-loading"); });
+    setText("anStatus", "جارٍ تحميل بيانات متجرك…");
+    var retry = el("anRetry");
+    if(retry) retry.hidden = true;
+    fetch(FN_URL, {
+      method: "POST",
+      headers: {
+        "apikey": ANON_KEY,
+        "Authorization": "Bearer " + session.refresh_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ range: range })
+    }).then(function(res){
+      return res.json().then(function(data){ return { ok: res.ok, data: data }; });
+    }).then(function(r){
+      if(r.ok && r.data && r.data.status === "ok"){ renderAnalytics(r.data); return; }
+      showError((r.data && r.data.message_ar) || "تعذّر تحميل التحليلات — حاول مجددًا.", r.data && r.data.code);
+    }).catch(function(){
+      showError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.", null);
+    });
+  }
+
+  /* ===== Init: neutralize the old static demo numbers synchronously ===== */
+  var session0 = loadSession();
+  if(session0 && session0.email){
+    document.querySelectorAll(".an-user-name").forEach(function(n){ n.textContent = session0.email; });
+  }
+  ["kpiRevenue", "kpiOrdersPaid", "kpiProducts", "anAov", "anMixTotal", "anChartTotal"].forEach(function(id){
+    setText(id, "…");
+  });
+  var bars0 = el("bars"), labels0 = el("barLabels");
+  if(bars0) while(bars0.firstChild) bars0.removeChild(bars0.firstChild);
+  if(labels0) while(labels0.firstChild) labels0.removeChild(labels0.firstChild);
+  var dD = el("donutDigital"), dP = el("donutPhysical");
+  if(dD) dD.setAttribute("stroke-dasharray", "0 340");
+  if(dP){ dP.setAttribute("stroke-dasharray", "0 340"); dP.removeAttribute("transform"); }
+  document.querySelectorAll(".range-btn[data-range]").forEach(function(b){
+    b.addEventListener("click", function(){ loadAnalytics(b.getAttribute("data-range")); });
+  });
+  var retryBtn = el("anRetry");
+  if(retryBtn) retryBtn.addEventListener("click", function(){ loadAnalytics(currentRange); });
+  loadAnalytics(currentRange);
+})();
+</script>
+
+<script>document.documentElement.classList.add("js");try{var _t=localStorage.getItem("avilton-theme");if(_t)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
+<style>
+:root{
+--petrol:#030d0c;
+--panel:rgba(9,25,23,.56);
+--panel-soft:rgba(255,255,255,.055);
+--line:rgba(255,255,255,.14);
+--accent:#a9d7f5;
+--accent-dim:rgba(169,215,245,.16);
+--lime:var(--accent);
+--lime-dim:var(--accent-dim);
+--text:#f7fbfa;
+--muted:#a8b8b4;
+--ink:#06110f;
+--radius:30px;
+--shadow-float:0 30px 80px rgba(0,0,0,.42),0 10px 28px rgba(0,0,0,.22);
+--shadow-float-lg:0 44px 100px rgba(0,0,0,.48),0 16px 38px rgba(0,0,0,.24);
+--ef:cubic-bezier(.16,1,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;
+background:#030d0c;color:var(--text);min-height:100vh;font-weight:300;overflow-x:hidden;
+}
+::selection{background:var(--accent);color:var(--ink)}
+/* ===== PINEA forest scene: real aerial photo, cinematic Ken Burns, layered depth ===== */
+.scene{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#030d0c}
+.scene-forest{
+position:absolute;inset:-7%;
+background:url("assets/forest.webp") center 36%/cover no-repeat;
+will-change:transform;
+animation:kenBurns 62s ease-in-out infinite alternate;
+}
+@keyframes kenBurns{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.12) translate3d(-1.1%,-.8%,0)}}
+.scene-mist{
+position:absolute;inset:-6%;
+background:
+ radial-gradient(ellipse 78% 36% at 50% -6%,rgba(239,250,255,.19),rgba(239,250,255,0) 70%),
+ linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 26%);
+opacity:.52;
+animation:mistDrift 36s ease-in-out infinite alternate;
+}
+@keyframes mistDrift{from{opacity:.34;transform:translate3d(-1.4%,-6px,0)}to{opacity:.58;transform:translate3d(1.4%,5px,0)}}
+.scene-shade{
+position:absolute;inset:0;
+background:
+ radial-gradient(ellipse 62% 42% at 18% -6%,rgba(220,244,255,.11),rgba(220,244,255,0) 68%),
+ radial-gradient(ellipse 72% 54% at 50% 110%,rgba(10,42,38,.32),rgba(10,42,38,0) 72%),
+ radial-gradient(ellipse 90% 60% at 50% 44%,rgba(4,18,16,.30),rgba(4,18,16,0) 78%),
+ linear-gradient(168deg,rgba(5,20,17,.50) 0%,rgba(3,13,12,.58) 46%,rgba(2,9,8,.76) 100%);
+}
+/* ===== Gentle continuous 3D float of the whole dashboard sheet ===== */
+.layout{animation:layoutFloat 12s ease-in-out infinite alternate;will-change:transform}
+@keyframes layoutFloat{from{transform:perspective(1600px) rotateX(.6deg) rotateY(-.7deg) translateY(0)}to{transform:perspective(1600px) rotateX(-.6deg) rotateY(.7deg) translateY(-4px)}}
+/* ===== One large dashboard sheet ===== */
+.layout{
+display:flex;gap:20px;max-width:1280px;margin:22px auto;padding:20px;align-items:flex-start;position:relative;z-index:1;
+background:linear-gradient(155deg,rgba(255,255,255,.095),rgba(255,255,255,.032));
+border:1px solid rgba(255,255,255,.15);border-radius:38px;
+backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);
+box-shadow:var(--shadow-float-lg);
+}
+.micro-label{font-size:.66rem;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);direction:ltr}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;background:rgba(2,10,9,.32);border:1px solid rgba(255,255,255,.12);font-size:.78rem;color:var(--text)}
+.chip small{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.chip b{font-weight:600;color:var(--accent)}
+/* ===== Glass rail inside the sheet ===== */
+aside.sidebar{
+position:sticky;top:22px;flex:0 0 94px;z-index:50;overflow:visible;
+background:rgba(3,14,13,.38);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+border:1px solid rgba(255,255,255,.13);border-radius:30px;box-shadow:var(--shadow-float);
+padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;
+animation:rise 1.1s var(--ef) both;
+}
+.logo{
+width:52px;height:52px;border-radius:18px;background:rgba(2,10,9,.58);color:#fff;
+display:grid;place-items:center;font-weight:250;font-size:1.45rem;margin-bottom:14px;
+border:1px solid rgba(169,215,245,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 24px rgba(0,0,0,.24);
+}
+.nav-item{
+width:66px;padding:11px 4px 9px;border:0;cursor:pointer;background:transparent;color:var(--muted);position:relative;
+font-family:inherit;font-size:.66rem;border-radius:18px;text-align:center;
+transform:translateZ(0);will-change:transform;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s cubic-bezier(.25,.1,.25,1),background-color .2s cubic-bezier(.25,.1,.25,1),color .2s cubic-bezier(.25,.1,.25,1);
+display:flex;flex-direction:column;align-items:center;gap:5px;
+}
+.nav-item::before{
+content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+box-shadow:0 6px 16px rgba(0,0,0,.16);opacity:0;transform:scale(.97);
+transition:opacity .2s cubic-bezier(.25,.1,.25,1),transform .2s cubic-bezier(.25,.1,.25,1);
+}
+.nav-item .ic{font-size:1.22rem;line-height:1}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,.06);transform:translateY(-2px) translateZ(0)}
+.nav-item:hover::before{opacity:1;transform:scale(1.03)}
+.nav-item.active{background:#fff;color:var(--ink);font-weight:650}
+.side-user{margin-top:14px;text-align:center}
+.avatar{
+width:44px;height:44px;border-radius:50%;margin:0 auto 5px;
+background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(169,215,245,.5));display:grid;place-items:center;
+font-weight:650;color:#fff;border:1px solid rgba(255,255,255,.28);
+}
+.side-user span{font-size:.62rem;color:var(--muted);display:block;line-height:1.5}
+aside.sidebar .logo,aside.sidebar .side-user{transition:opacity .45s var(--ef)}
+aside.sidebar:hover .nav-item,aside.sidebar:hover .logo,aside.sidebar:hover .side-user,
+aside.sidebar:focus-within .nav-item,aside.sidebar:focus-within .logo,aside.sidebar:focus-within .side-user{opacity:0}
+.side-full{
+position:absolute;top:0;inset-inline-start:0;width:254px;z-index:40;
+background:rgba(5,18,16,.78);backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);
+border:1px solid rgba(255,255,255,.15);border-radius:30px;box-shadow:var(--shadow-float-lg);
+padding:20px 14px;display:flex;flex-direction:column;gap:6px;
+opacity:0;transform:translateX(-10px) scale(.98);transform-origin:top right;pointer-events:none;
+transition:opacity .55s var(--ef),transform .55s var(--ef);
+}
+aside.sidebar:hover .side-full,aside.sidebar:focus-within .side-full{opacity:1;transform:none;pointer-events:auto}
+.side-full .full-brand{display:flex;align-items:center;gap:12px;padding:2px 8px 14px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.side-full .full-brand .logo{margin:0;width:46px;height:46px;font-size:1.25rem}
+.side-full .full-brand b{font-size:1.05rem;font-weight:600;display:block}
+.side-full .full-brand span{font-size:.72rem;color:var(--muted)}
+.full-item{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;cursor:pointer;background:transparent;color:var(--muted);font-family:inherit;font-size:.9rem;border-radius:999px;text-align:right;transform:translateZ(0);will-change:transform;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.25,.1,.25,1),background-color .2s cubic-bezier(.25,.1,.25,1),color .2s cubic-bezier(.25,.1,.25,1)}
+.full-item:hover{color:var(--text);background:rgba(255,255,255,.06);transform:translateX(-3px)}
+.full-item.active{background:#fff;color:var(--ink);font-weight:650}
+.full-item .ic{font-size:1.12rem;width:24px;text-align:center;flex:0 0 auto}
+.side-full .full-user{display:flex;align-items:center;gap:10px;padding:12px 8px 2px;border-top:1px solid var(--line);margin-top:10px}
+.side-full .full-user .avatar{margin:0}
+.side-full .full-user span{font-size:.75rem;color:var(--muted);line-height:1.5;display:block}
+.side-full .full-user b{color:var(--text);font-size:.85rem;font-weight:600;display:block}
+@media (max-width:640px){.side-full{display:none}}
+/* ===== Main + minimal header ===== */
+main{flex:1;min-width:0}
+.topbar{
+display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;position:relative;
+background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:28px;
+padding:17px 21px;box-shadow:var(--shadow-float);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+animation:rise 1.1s var(--ef) .05s both;
+}
+.topbar .who b{font-size:1.22rem;font-weight:500;display:block}
+.topbar .who span{font-size:.8rem;color:var(--muted)}
+.topbar .who span b{display:inline;color:var(--accent);font-size:.8rem;font-weight:600}
+.search{flex:1;min-width:180px;max-width:380px;display:flex;align-items:center;gap:8px;background:rgba(2,10,9,.3);border:1px solid var(--line);border-radius:999px;padding:11px 16px}
+.search input{flex:1;background:transparent;border:0;outline:none;color:var(--text);font-family:inherit;font-size:.9rem;font-weight:300}
+.search input::placeholder{color:var(--muted)}
+.icon-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);cursor:pointer;background:rgba(255,255,255,.055);color:var(--text);font-size:1.03rem;position:relative;transform:translateZ(0);will-change:transform;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.25,.1,.25,1),background-color .2s cubic-bezier(.25,.1,.25,1)}
+.icon-btn::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.16);opacity:0;transform:scale(.96);transition:opacity .2s cubic-bezier(.25,.1,.25,1),transform .2s cubic-bezier(.25,.1,.25,1)}
+.icon-btn:hover{transform:translateY(-2px) translateZ(0);background:rgba(255,255,255,.1)}
+.icon-btn:hover::before{opacity:1;transform:scale(1.04)}
+.icon-btn .dot{position:absolute;top:9px;inset-inline-start:10px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+/* ===== Liquid-glass cards ===== */
+.card{
+background:rgba(255,255,255,.052);border:1px solid rgba(255,255,255,.13);border-radius:var(--radius);
+box-shadow:var(--shadow-float);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+padding:26px;position:relative;
+transition:opacity 1.45s var(--ef),transform 1.45s var(--ef),box-shadow .8s ease-in-out;
+}
+.card::after{
+content:"";position:absolute;inset:0;border-radius:inherit;padding:1.1px;pointer-events:none;z-index:3;
+background:linear-gradient(135deg,rgba(255,92,92,.4),rgba(255,255,255,.06) 30%,rgba(92,255,174,.27) 54%,rgba(255,255,255,.05) 74%,rgba(104,164,255,.44));
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+opacity:.4;animation:edgeShimmer 10s ease-in-out infinite alternate;
+}
+@keyframes edgeShimmer{from{opacity:.3}to{opacity:.62}}
+.topbar::after,aside.sidebar::after{
+content:"";position:absolute;inset:0;border-radius:inherit;padding:1.1px;pointer-events:none;z-index:3;
+background:linear-gradient(135deg,rgba(255,92,92,.4),rgba(255,255,255,.06) 30%,rgba(92,255,174,.27) 54%,rgba(255,255,255,.05) 74%,rgba(104,164,255,.44));
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+opacity:.4;animation:edgeShimmer 10s ease-in-out infinite alternate;
+}
+.js .card{opacity:0;transform:translateY(28px) scale(.996)}
+.js .card.in{opacity:1;transform:none}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.card h3{font-size:1.06rem;font-weight:550}
+.card .sub{font-size:.78rem;color:var(--muted);margin-top:4px;line-height:1.7}
+/* ===== KPI + PINEA progress ring ===== */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px;margin-top:16px}
+.kpi:hover{transform:translateY(-4px)}
+.kpi .label{font-size:.8rem;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kpi .label .badge{font-size:.67rem;background:rgba(2,10,9,.34);color:var(--accent);border:1px solid rgba(255,255,255,.11);border-radius:999px;padding:4px 9px;font-weight:600;white-space:nowrap}
+.kpi .num{font-size:clamp(2.35rem,4vw,3.45rem);font-weight:200;margin:12px 0 5px;line-height:1.1}
+.kpi .num .unit{font-size:1rem;color:var(--accent);font-weight:400}
+.kpi canvas.spark{width:100%;height:34px;display:block;margin-top:9px}
+.revenue-ring{position:relative;width:178px;height:178px;margin:10px auto 4px;animation:ringIn 1.9s var(--ef) both}
+.revenue-ring svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
+.revenue-ring .track{stroke:rgba(255,255,255,.11)}
+.revenue-ring .progress{stroke:var(--accent)}
+.ring-value{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:26px}
+.ring-value .counter{font-size:2.05rem;font-weight:200;line-height:1.1}
+.ring-value .unit{font-size:1rem;color:var(--accent);font-weight:400}
+.ring-value small{display:block;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:5px}
+@keyframes ringIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+/* ===== Charts / mix ===== */
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.chart-wrap{margin-top:15px}
+.chart-wrap svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;font-size:.78rem;color:var(--muted);margin-top:11px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:999px;margin-left:5px;vertical-align:middle}
+.donut-flex{display:flex;align-items:center;gap:18px;margin-top:15px;flex-wrap:wrap}
+.donut-center{position:relative;width:138px;height:138px;flex:0 0 auto}
+.donut-center svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut-center circle{stroke-width:6px}
+.donut-center .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px}
+.donut-center .c b{font-size:1.22rem;font-weight:300;display:block}
+.donut-center .c span{font-size:.68rem;color:var(--muted)}
+.mix-list{flex:1;min-width:170px;display:flex;flex-direction:column;gap:11px;font-size:.85rem}
+.mix-list div{display:flex;justify-content:space-between;gap:10px}
+.mix-list i{width:9px;height:9px;border-radius:999px;display:inline-block;margin-left:6px}
+/* ===== Upload ===== */
+.upload{margin-top:14px}
+.file-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:15px}
+.file-ic{width:48px;height:48px;border-radius:999px;background:rgba(2,10,9,.36);color:var(--accent);display:grid;place-items:center;font-size:1.3rem;flex:0 0 auto;border:1px solid rgba(255,255,255,.12)}
+.file-meta{flex:1;min-width:200px}
+.file-meta b{display:block;font-size:.95rem;font-weight:600}
+.file-meta span{font-size:.78rem;color:var(--muted);line-height:1.7}
+.up-shell{height:7px;background:rgba(255,255,255,.11);border-radius:999px;overflow:hidden;margin-top:17px}
+.up-fill{height:100%;width:100%;border-radius:999px;position:relative;overflow:hidden;background:var(--accent);transform:scaleX(0);transform-origin:right center;transition:transform .5s var(--ef);box-shadow:0 0 14px rgba(169,215,245,.32)}
+.up-fill::before{content:"";position:absolute;top:0;bottom:0;left:0;width:200%;background:linear-gradient(90deg,rgba(255,255,255,.08),rgba(255,255,255,.5),rgba(169,215,245,.2),rgba(255,255,255,.5),rgba(255,255,255,.08));background-size:50% 100%;background-repeat:repeat-x;animation:flowSlide 6s linear infinite}
+@keyframes flowSlide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.up-stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:13px;font-size:.82rem;color:var(--muted)}
+.up-stats b{color:var(--text);font-weight:600}
+.up-stats .lime{color:var(--accent);font-weight:650}
+.chunks{display:flex;gap:4px;margin-top:15px;flex-wrap:wrap}
+.chunk{width:22px;height:7px;border-radius:99px;background:rgba(255,255,255,.12)}
+.chunk.done{background:var(--accent)}
+.chunk.now{background:#eef8ff}
+.btn{appearance:none;border:0;cursor:pointer;font-family:inherit;font-weight:650;border-radius:999px;position:relative;padding:12px 23px;font-size:.88rem;transform:translateZ(0);will-change:transform;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.25,.1,.25,1),box-shadow .2s cubic-bezier(.25,.1,.25,1),background-color .2s cubic-bezier(.25,.1,.25,1),opacity .2s cubic-bezier(.25,.1,.25,1)}
+.btn::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;box-shadow:var(--hover-shadow,0 6px 16px rgba(0,0,0,.18));opacity:0;transform:scale(.98);transition:opacity .2s cubic-bezier(.25,.1,.25,1),transform .2s cubic-bezier(.25,.1,.25,1)}
+.btn:hover::before{opacity:1;transform:scale(1.02)}
+.btn:active{transform:scale(.97) translateZ(0);transition-duration:.05s}
+.btn-lime{background:#fff;color:var(--ink);--hover-shadow:0 6px 16px rgba(169,215,245,.20)}
+.btn-lime:hover{transform:translateY(-2px) translateZ(0)}
+.btn-ghost{background:rgba(2,10,9,.5);color:var(--text);border:1px solid var(--line);--hover-shadow:0 6px 16px rgba(0,0,0,.18)}
+.btn-ghost:hover{transform:translateY(-2px) translateZ(0)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+/* ===== Products / tables ===== */
+.products{margin-top:14px}
+table{width:100%;border-collapse:collapse;margin-top:15px;font-size:.9rem}
+th,td{padding:13px 10px;text-align:right;border-bottom:1px solid rgba(255,255,255,.07)}
+th{color:var(--muted);font-size:.74rem;letter-spacing:.05em;font-weight:500}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(255,255,255,.035)}
+.pill{font-size:.7rem;border-radius:999px;padding:5px 11px;font-weight:600;display:inline-block;border:1px solid rgba(255,255,255,.1)}
+.pill.ok{background:var(--accent-dim);color:var(--accent)}
+.pill.scan{background:rgba(255,255,255,.08);color:#e8f4f1}
+.pill.draft{background:rgba(255,255,255,.06);color:var(--muted)}
+.price{color:#fff;font-weight:650}
+.secure-note{margin-top:13px;font-size:.78rem;color:var(--muted);line-height:1.85}
+.secure-note b{color:var(--accent);font-weight:600}
+footer{margin-top:24px;text-align:center;color:rgba(220,235,231,.5);font-size:.82rem;line-height:2}
+.topbar::before,.card::before,aside.sidebar::before{
+content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+box-shadow:var(--shadow-float-lg);opacity:.48;transform:scale(.995);
+}
+/* ===== Views + thin score bars ===== */
+.view{display:none}
+.view.show{display:block;animation:viewIn 1.25s var(--ef) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(26px) scale(.995)}to{opacity:1;transform:none}}
+.ch-row{display:flex;align-items:center;gap:12px;margin-top:15px;font-size:.85rem}
+.ch-row .ch-name{flex:0 0 112px;color:var(--muted)}
+.ch-row b{flex:0 0 44px;text-align:left;color:#fff;font-weight:550}
+.ch-track{flex:1;height:6px;background:rgba(255,255,255,.11);border-radius:999px;overflow:hidden}
+.ch-fill{height:100%;width:100%;border-radius:999px;background:rgba(255,255,255,.4);transform:scaleX(0);transform-origin:right center}
+.ch-fill.lead{background:var(--accent)}
+.view.show .ch-fill{animation:barGrow 1.9s var(--ef) both}
+@keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(var(--v))}}
+/* Goals rings: thin PINEA rings, values remain static SVG geometry */
+.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:16px;margin-top:19px}
+.ring-box{text-align:center}
+.ring{position:relative;width:148px;height:148px;margin:7px auto 11px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring circle{stroke-width:5px}
+.ring .rc{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:22px}
+.ring .rc b{font-size:1.65rem;font-weight:200;display:block}
+.ring .rc span{font-size:.68rem;color:var(--muted)}
+/* ===== Founder spec: soft LED glow (5s cycle) · decorations · inline-SVG art · instant buttons ===== */
+:root{--led:#57a8ff}
+/* LED glow: existing float shadow + two soft LED halo layers; color blends over .8s (box-shadow added to .card transition above) */
+.card{box-shadow:var(--shadow-float),0 0 18px color-mix(in srgb,var(--led) 38%,transparent),0 0 42px color-mix(in srgb,var(--led) 16%,transparent)}
+.layout{box-shadow:var(--shadow-float-lg),0 0 18px color-mix(in srgb,var(--led) 38%,transparent),0 0 42px color-mix(in srgb,var(--led) 16%,transparent);transition:box-shadow .8s ease-in-out}
+.topbar,aside.sidebar{box-shadow:var(--shadow-float),0 0 18px color-mix(in srgb,var(--led) 38%,transparent),0 0 42px color-mix(in srgb,var(--led) 16%,transparent);transition:box-shadow .8s ease-in-out}
+.side-full{box-shadow:var(--shadow-float-lg),0 0 18px color-mix(in srgb,var(--led) 38%,transparent),0 0 42px color-mix(in srgb,var(--led) 16%,transparent);transition:opacity .55s var(--ef),transform .55s var(--ef),box-shadow .8s ease-in-out}
+.file-ic{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--led) 45%,transparent));transition:filter .8s ease-in-out}
+/* Instant press feedback for the remaining button types */
+.icon-btn:active{transform:scale(.94) translateZ(0);transition-duration:.05s}
+.nav-item:active{transform:scale(.96) translateZ(0);transition-duration:.05s}
+.full-item:active{transform:scale(.98) translateZ(0);transition-duration:.05s}
+/* Decorative layer: soft blurred blobs + drifting dots above the forest, below content */
+.decor{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.decor-blob{position:absolute;border-radius:50%;filter:blur(34px)}
+.decor-blob.b1{width:430px;height:430px;top:-130px;inset-inline-start:-110px;background:radial-gradient(circle,rgba(169,215,245,.17),rgba(169,215,245,0) 70%)}
+.decor-blob.b2{width:540px;height:540px;bottom:-190px;inset-inline-end:-150px;background:radial-gradient(circle,rgba(58,124,110,.22),rgba(58,124,110,0) 70%)}
+.decor-dot{position:absolute;width:5px;height:5px;border-radius:50%;background:rgba(196,232,252,.55);animation:dotDrift 9s ease-in-out infinite alternate;will-change:transform}
+.decor-dot.d2{width:3.5px;height:3.5px;animation-duration:11s}
+.decor-dot.d3{width:6px;height:6px;animation-duration:13s}
+@keyframes dotDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(10px,-16px,0)}}
+/* Soft SVG wave along the dashboard sheet bottom */
+.layout-wave{position:absolute;left:0;right:0;bottom:0;width:100%;height:70px;z-index:0;pointer-events:none}
+.layout>main{position:relative;z-index:1}
+/* Heading ornament under every card title: line — diamond — line (inline SVG, data URI) */
+.card h3::after{
+content:"";display:block;height:10px;width:150px;margin-top:9px;opacity:.8;
+background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 10'%3E%3Cline x1='0' y1='5' x2='62' y2='5' stroke='%23a9d7f5' stroke-opacity='.35'/%3E%3Crect x='70' y='0.5' width='9' height='9' transform='rotate(45 74.5 5)' fill='none' stroke='%23a9d7f5' stroke-opacity='.85'/%3E%3Ccircle cx='74.5' cy='5' r='1.4' fill='%23a9d7f5'/%3E%3Cline x1='88' y1='5' x2='150' y2='5' stroke='%23a9d7f5' stroke-opacity='.35'/%3E%3C/svg%3E") right center/contain no-repeat;
+}
+/* Decorative inline-SVG illustrations (glacier line style) */
+.art{display:block;max-width:100%;height:auto;color:var(--accent);transition:transform .3s cubic-bezier(.25,.1,.25,1),filter .3s cubic-bezier(.25,.1,.25,1)}
+.art:hover{transform:scale(1.03);filter:drop-shadow(0 0 14px rgba(169,215,245,.35))}
+.dash-art{display:flex;justify-content:center;margin-top:22px;opacity:.88}
+.dash-art .art{width:242px}
+/* Light theme retained for existing circular wipe toggle */
+html[data-theme="light"]{--panel:rgba(238,248,245,.58);--line:rgba(10,35,30,.14);--text:#10201c;--muted:#52665f}
+html[data-theme="light"] body{background:#d9e8e1}
+html[data-theme="light"] .pinea-bg{opacity:.42}
+html[data-theme="light"] .layout{background:linear-gradient(155deg,rgba(255,255,255,.62),rgba(255,255,255,.34))}
+html[data-theme="light"] .card,html[data-theme="light"] .topbar{background:rgba(255,255,255,.38)}
+html[data-theme="light"] th,html[data-theme="light"] td{border-bottom-color:rgba(10,35,30,.09)}
+html[data-theme="light"] tbody tr:hover{background:rgba(10,35,30,.04)}
+html[data-theme="light"] .search,html[data-theme="light"] .icon-btn{background:rgba(255,255,255,.35)}
+html[data-theme="light"] .ch-track{background:rgba(10,35,30,.1)}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+.pinea-bg,.card::after,.scene-forest,.scene-mist,.layout{animation:none!important}
+.revenue-ring{animation:none}
+.view.show .ch-fill{transform:scaleX(var(--v))}
+}
+@media (max-width:760px){
+.layout{flex-direction:column;margin:10px;padding:12px;border-radius:30px}
+aside.sidebar{flex-direction:row;flex:none;width:100%;position:static;justify-content:flex-start;overflow-x:auto;padding:12px;border-radius:24px}
+.nav-item{width:56px;flex:0 0 auto}.side-user{display:none}.logo{margin-bottom:0}
+.card{border-radius:26px;padding:22px}
+.kpi .num{font-size:2.5rem}
+}
+@media (prefers-reduced-motion: reduce){
+:root{--led:#a9d7f5}
+.decor-dot{animation:none!important}
+.card,.layout,.topbar,aside.sidebar,.side-full,.file-ic{transition:none!important}
+}
+
+
+/* ===== Session gate (Phase D) — UI gate only: the refresh token is opaque,
+   not a PostgREST JWT; data access stays behind Edge Functions. No overclaim. ===== */
+.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(2,10,9,.55);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%)}
+.gate[hidden]{display:none}
+.gate-card{max-width:460px;width:100%;text-align:center;background:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.18);border-radius:30px;box-shadow:var(--shadow-float-lg);padding:38px 30px;color:var(--text)}
+.gate-card .logo{width:58px;height:58px;margin:0 auto 16px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;background:rgba(169,215,245,.16);border:1px solid rgba(255,255,255,.2);color:#fff}
+.gate-card h2{font-size:1.5rem;font-weight:300;margin-bottom:10px}
+.gate-card p{color:var(--muted);font-size:.92rem;line-height:1.9;margin-bottom:22px}
+.gate-card .btn{display:inline-block;text-decoration:none}
+.sess-chip{display:none;align-items:center;gap:7px;font-size:.78rem;color:var(--text);background:rgba(2,10,9,.4);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:8px 13px;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sess-chip.show{display:inline-flex}
+/* ===== Merchant analytics (Phase B) ===== */
+.demo-badge{display:inline-block;font-size:.62rem;font-weight:700;color:#ffd34d;background:rgba(255,211,77,.12);border:1px solid rgba(255,211,77,.45);border-radius:999px;padding:2px 8px;vertical-align:middle;white-space:nowrap}
+.range-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 2px}
+.range-title{font-weight:700;font-size:.92rem}
+.range-btn{font:inherit;font-size:.8rem;color:var(--text);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 14px;cursor:pointer;transition:transform .2s cubic-bezier(.25,.1,.25,1);will-change:transform;transform:translateZ(0);touch-action:manipulation}
+.range-btn:hover{transform:translateY(-1px)}
+.range-btn:active{transform:scale(.97);transition-duration:.05s}
+.range-btn.active{background:rgba(169,215,245,.18);border-color:rgba(169,215,245,.55)}
+.an-note{font-size:.78rem;color:var(--muted)}
+.an-empty{margin:12px 0 0;padding:13px 16px;border-radius:16px;background:rgba(169,215,245,.08);border:1px solid rgba(169,215,245,.28);font-size:.88rem;line-height:1.7}
+html[data-theme="light"] .range-btn{background:rgba(255,255,255,.4);border-color:rgba(10,35,30,.16)}
+html[data-theme="light"] .demo-badge{color:#8a6d00;background:rgba(255,211,77,.18)}
+
+/* ===== Phase C: BUTTON-SPEC enforcement (dashboard) — closed Avilton button
+   spec: dashboard buttons 40px, icon buttons unified 45px, range buttons
+   36px with full state transitions + in-button spinner, glacier focus rings,
+   glass skeleton for the analytics region. Founder LED rules untouched. ===== */
+.btn{height:40px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center}
+.icon-btn{width:45px;height:45px}
+.btn-danger{background:rgba(255,92,92,.14);color:#ffb3b3;border:1px solid rgba(255,92,92,.5);--hover-shadow:0 6px 16px rgba(255,92,92,.20)}
+.btn-danger:hover{transform:translateY(-2px) translateZ(0)}
+.btn:focus-visible,.icon-btn:focus-visible,.range-btn:focus-visible,.nav-item:focus-visible,.full-item:focus-visible{outline:2px solid #a9d7f5;outline-offset:2px}
+.btn.is-loading{opacity:1;cursor:progress;color:transparent;text-shadow:none}
+.btn.is-loading::after{content:"";position:absolute;top:50%;left:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid rgba(169,215,245,.35);border-top-color:#a9d7f5;animation:btnSpin .7s linear infinite;pointer-events:none}
+.btn-lime.is-loading::after{border-color:rgba(6,17,15,.22);border-top-color:#06110f}
+@keyframes btnSpin{to{transform:rotate(360deg)}}
+/* Range switch: fixed 36px height, active-state colors now transition on the
+   same 200ms founder curve, spinner inside the active button while loading. */
+.range-btn{height:36px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;position:relative;transition:transform .2s cubic-bezier(.25,.1,.25,1),background-color .2s cubic-bezier(.25,.1,.25,1),border-color .2s cubic-bezier(.25,.1,.25,1)}
+.range-btn.is-loading{color:transparent;cursor:progress}
+.range-btn.is-loading::after{content:"";position:absolute;top:50%;left:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid rgba(169,215,245,.35);border-top-color:#a9d7f5;animation:btnSpin .7s linear infinite;pointer-events:none}
+/* Analytics skeleton: mirrors the KPI grid + chart + product rows while
+   merchant-analytics loads; real data regions hide (no zero/stale flash).
+   Shimmer is opacity-only. */
+.an-skeleton{margin-top:16px}
+.sk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}
+.sk-card{background:rgba(255,255,255,.052);border:1px solid rgba(255,255,255,.13);border-radius:var(--radius);padding:26px;min-height:190px}
+.sk-chart{margin-top:14px;background:rgba(255,255,255,.052);border:1px solid rgba(255,255,255,.13);border-radius:var(--radius);padding:26px;height:340px}
+.sk-rows{margin-top:14px;background:rgba(255,255,255,.052);border:1px solid rgba(255,255,255,.13);border-radius:var(--radius);padding:26px}
+.sk-line{display:block;height:12px;border-radius:6px;background:rgba(255,255,255,.13);margin-bottom:14px}
+.sk-line.w30{width:30%}.sk-line.w40{width:40%}.sk-line.w70{width:70%}
+.sk-num{display:block;height:44px;width:55%;border-radius:10px;background:rgba(255,255,255,.13);margin:10px 0 16px}
+.sk-bars{display:flex;align-items:flex-end;gap:10px;height:230px;margin-top:26px}
+.sk-bars i{flex:1;border-radius:8px 8px 0 0;background:rgba(255,255,255,.10)}
+.sk-row{display:block;height:18px;border-radius:6px;background:rgba(255,255,255,.10);margin-bottom:16px}
+.sk-row:last-child{margin-bottom:0}
+.an-skeleton .sk-card,.an-skeleton .sk-chart,.an-skeleton .sk-rows{animation:skPulse 1.2s ease-in-out infinite alternate}
+@keyframes skPulse{from{opacity:.55}to{opacity:.95}}
+[data-view="overview"].an-loading .kpis,[data-view="overview"].an-loading .grid2,[data-view="overview"].an-loading #productsCard,[data-view="overview"].an-loading #anEmpty{display:none}
+</style>
+</head>
+<body>
+<!-- ===== Session gate (Phase D): visible by default; the gate script hides it
+     only when a live session token exists in this tab's sessionStorage. ===== -->
+<div class="gate" id="sessionGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate-card">
+    <div class="logo">A</div>
+    <h2 id="gateTitle">لوحة تحكم التاجر</h2>
+    <p>هذه اللوحة خاصة بالتجار المسجّلين على Avilton. سجّل دخولك أولًا بالبريد وكلمة المرور والتحقق بخطوتين (MFA) — لا تُعرض بيانات أي تاجر في هذا المتصفح دون جلسة دخول قائمة.</p>
+    <a class="btn btn-lime" href="index.html#login">تسجيل الدخول ←</a>
+  </div>
+</div>
+
+<div class="scene pinea-bg" aria-hidden="true">
+  <div class="scene-forest" data-scene-depth="4"></div>
+  <div class="scene-mist" data-scene-depth="8"></div>
+  <div class="scene-shade"></div>
+  <div class="decor" aria-hidden="true">
+    <span class="decor-blob b1"></span><span class="decor-blob b2"></span>
+    <span class="decor-dot" style="top:18%;inset-inline-start:10%"></span>
+    <span class="decor-dot d2" style="top:38%;inset-inline-end:12%;animation-delay:-4s"></span>
+    <span class="decor-dot d3" style="top:62%;inset-inline-start:6%;animation-delay:-7s"></span>
+    <span class="decor-dot d2" style="top:78%;inset-inline-end:8%;animation-delay:-2s"></span>
+    <span class="decor-dot" style="top:88%;inset-inline-start:22%;animation-delay:-5.5s"></span>
+  </div>
+</div>
+<div class="layout" data-scene-depth="14">
+  <svg class="layout-wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,48 C240,90 480,10 720,38 C960,66 1200,88 1440,44 L1440,90 L0,90 Z" fill="rgba(169,215,245,.06)"/>
+    <path d="M0,64 C260,22 520,84 780,58 C1040,32 1240,60 1440,30 L1440,90 L0,90 Z" fill="rgba(255,255,255,.03)"/>
+  </svg>
+
+  <!-- ===== Floating glass sidebar (Silvae style) ===== -->
+  <aside class="sidebar">
+    <div class="logo">A</div>
+    <button class="nav-item active" data-nav="overview"><span class="ic">▦</span>نظرة عامة</button>
+    <button class="nav-item" data-nav="analytics"><span class="ic">📊</span>التحليلات</button>
+    <button class="nav-item" data-nav="goals"><span class="ic">🎯</span>الأهداف</button>
+    <button class="nav-item" data-nav="products"><span class="ic">🛍️</span>المنتجات</button>
+    <button class="nav-item" data-nav="orders"><span class="ic">🧾</span>الطلبات</button>
+    <button class="nav-item" data-nav="files"><span class="ic">💾</span>الملفات</button>
+    <button class="nav-item" data-nav="messages"><span class="ic">💬</span>الرسائل</button>
+    <button class="nav-item" data-nav="payments"><span class="ic">💳</span>المدفوعات</button>
+    <button class="nav-item" data-nav="settings"><span class="ic">⚙️</span>الإعدادات</button>
+    <div class="side-user">
+      <div class="avatar">ت</div>
+      <span><span class="an-user-name">التاجر</span><br>صاحب المتجر</span>
+    </div>
+    <div class="side-full">
+      <div class="full-brand"><div class="logo">A</div><div><b>Avilton</b><span>لوحة تحكم التاجر</span></div></div>
+      <button class="full-item active" data-nav="overview"><span class="ic">▦</span>نظرة عامة</button>
+      <button class="full-item" data-nav="analytics"><span class="ic">📊</span>التحليلات</button>
+      <button class="full-item" data-nav="goals"><span class="ic">🎯</span>الأهداف</button>
+      <button class="full-item" data-nav="products"><span class="ic">🛍️</span>المنتجات</button>
+      <button class="full-item" data-nav="orders"><span class="ic">🧾</span>الطلبات</button>
+      <button class="full-item" data-nav="files"><span class="ic">💾</span>الملفات والرفع</button>
+      <button class="full-item" data-nav="messages"><span class="ic">💬</span>الرسائل</button>
+      <button class="full-item" data-nav="payments"><span class="ic">💳</span>المدفوعات</button>
+      <button class="full-item" data-nav="settings"><span class="ic">⚙️</span>الإعدادات</button>
+      <div class="full-user"><div class="avatar">ت</div><div><b class="an-user-name">التاجر</b><span>صاحب المتجر</span></div></div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ===== Topbar ===== -->
+    <div class="topbar">
+      <div class="who">
+        <b id="anStoreName">متجرك على Avilton</b>
+        <span><b dir="ltr" id="anStoreSub"></b> · <span id="anStoreMeta">جارٍ تحميل بيانات متجرك…</span></span>
+      </div>
+      <label class="search">🔍 <input type="text" placeholder="ابحث في المنتجات، الطلبات، الزبائن…"></label>
+      <button class="icon-btn" title="الإشعارات">🔔<span class="dot"></span></button>
+      <button class="icon-btn" id="themeToggle" type="button" title="تبديل المظهر — انتقال دائري">🌙</button>
+      <span class="sess-chip" id="sessChip"></span>
+      <button class="icon-btn" id="logoutBtn" type="button" title="تسجيل الخروج" hidden>⏻</button>
+    </div>
+
+    <!-- ===== Analytics range bar (Phase B): governs both views ===== -->
+    <div class="range-bar" role="group" aria-label="فترة التحليلات">
+      <span class="range-title">📊 بيانات متجرك الحقيقية</span>
+      <button type="button" class="range-btn" data-range="7d">7 أيام</button>
+      <button type="button" class="range-btn active" data-range="30d">30 يومًا</button>
+      <button type="button" class="range-btn" data-range="90d">90 يومًا</button>
+      <span class="an-note" id="anStatus">جارٍ التحميل…</span>
+      <button type="button" class="range-btn" id="anRetry" hidden>↺ إعادة المحاولة</button>
+    </div>
+
+    <!-- ===== View: Overview ===== -->
+    <div class="view show" data-view="overview">
+    <!-- ===== KPI cards with animated counters ===== -->
+    <div class="an-empty" id="anEmpty" hidden>🌱 <b>لا مبيعات بعد</b> — الأرقام في هذه اللوحة حقيقية من قاعدة بيانات متجرك، ولا طلبات مسجلة في هذه الفترة بعد. فور أول عملية بيع ستظهر إيراداتك وأداء منتجاتك هنا تلقائيًا.</div>
+    <!-- ===== Analytics skeleton (Phase C): mirrors KPI grid + chart + product rows while merchant-analytics loads ===== -->
+    <div class="an-skeleton" id="anSkeleton" hidden aria-hidden="true">
+      <div class="sk-kpis">
+        <div class="sk-card"><span class="sk-line w40"></span><span class="sk-num"></span><span class="sk-line w70"></span></div>
+        <div class="sk-card"><span class="sk-line w40"></span><span class="sk-num"></span><span class="sk-line w70"></span></div>
+        <div class="sk-card"><span class="sk-line w40"></span><span class="sk-num"></span><span class="sk-line w70"></span></div>
+        <div class="sk-card"><span class="sk-line w40"></span><span class="sk-num"></span><span class="sk-line w70"></span></div>
+      </div>
+      <div class="sk-chart"><span class="sk-line w30"></span><div class="sk-bars"><i style="height:38%"></i><i style="height:55%"></i><i style="height:44%"></i><i style="height:70%"></i><i style="height:60%"></i><i style="height:84%"></i><i style="height:66%"></i><i style="height:95%"></i></div></div>
+      <div class="sk-rows"><span class="sk-row"></span><span class="sk-row"></span><span class="sk-row"></span><span class="sk-row"></span><span class="sk-row"></span></div>
+    </div>
+    <section class="kpis">
+      <div class="card kpi" style="animation-delay:.08s">
+        <div class="label">إيراد الفترة <span class="badge an-range-label">آخر 30 يومًا</span></div>
+        <div class="revenue-ring" role="img" aria-label="حلقة تقدم مبيعات اليوم">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="5"/><circle class="progress" id="revRingProg" cx="60" cy="60" r="52" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="254.8 326.7"/></svg>
+          <div class="ring-value"><div><span class="unit">$</span><span class="counter" id="kpiRevenue" data-an>0</span><small>إيراد الفترة</small></div></div>
+        </div>
+        <div class="sub" id="kpiPaidShare">نسبة الطلبات المدفوعة —</div>
+        <canvas class="spark" id="anSparkRevenue" data-points="0,0,0,0,0,0,0,0"></canvas>
+      </div>
+      <div class="card kpi" style="animation-delay:.16s">
+        <div class="label">الطلبات المدفوعة</div>
+        <div class="num"><span class="counter" id="kpiOrdersPaid" data-an>0</span></div>
+        <div class="sub" id="kpiOrdersSub">من أصل — طلبًا في الفترة</div>
+        <canvas class="spark" id="anSparkOrders" data-points="0,0,0,0,0,0,0,0"></canvas>
+      </div>
+      <div class="card kpi" style="animation-delay:.24s">
+        <div class="label">المنتجات المنشورة</div>
+        <div class="num"><span class="counter" id="kpiProducts" data-an>0</span></div>
+        <div class="sub" id="kpiProductsSub">من أصل — منتجًا في متجرك</div>
+        
+      </div>
+      <div class="card kpi" style="animation-delay:.32s">
+        <div class="label">زوار المتجر <span class="demo-badge">بيانات تجريبية</span></div>
+        <div class="num"><span id="kpiVisitors">—</span></div>
+        <div class="sub">لا حركة متاجر حية بعد — تُفعّل الأرقام عند إطلاق متجرك</div>
+        
+      </div>
+    </section>
+
+    <!-- ===== Chart + mix ===== -->
+    <section class="grid2">
+      <div class="card" style="animation-delay:.2s">
+        <h3 id="anChartTitle">الإيراد اليومي</h3>
+        <p class="sub">Revenue — محسوب من طلباتك المدفوعة المسجلة في قاعدة البيانات · رسوم المنصة $6 لكل عملية بيع</p>
+        <div class="chip-row" aria-label="تفاصيل الإيرادات">
+          <span class="chip"><small>المصدر</small><b>Stripe Connect</b></span>
+          <span class="chip"><small>رسوم المنصة</small><b>$6 / بيع</b></span>
+          <span class="chip"><small>المصدر</small><b>قاعدة البيانات</b></span>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 560 220" role="img" aria-label="رسم بياني للأعمدة: إيرادات 12 شهرًا">
+            <g id="bars"></g>
+            <g id="barLabels" font-size="10" fill="#a9b3a4" text-anchor="middle"></g>
+          </svg>
+        </div>
+        <div class="legend">
+          <span><i style="background:#a9d7f5"></i>أفضل شهر</span>
+          <span><i style="background:rgba(255,255,255,.28)"></i>الأشهر الأخرى</span>
+          <span>الإجمالي: <b style="color:var(--accent)" id="anChartTotal">$0</b></span>
+        </div>
+      </div>
+
+      <div class="card" style="animation-delay:.28s">
+        <h3>مزيج المبيعات — Sales Mix</h3>
+        <p class="sub">حسب نوع المنتج</p>
+        <div class="donut-flex">
+          <div class="donut-center">
+            <svg width="132" height="132" viewBox="0 0 132 132">
+              <circle cx="66" cy="66" r="54" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="15"/>
+              <circle id="donutDigital" cx="66" cy="66" r="54" fill="none" stroke="#a9d7f5" stroke-width="15"
+                      stroke-linecap="round" stroke-dasharray="0 340"/>
+              <circle id="donutPhysical" cx="66" cy="66" r="54" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="15"
+                      stroke-linecap="round" stroke-dasharray="0 340"/>
+            </svg>
+            <div class="c"><div><b><span class="counter" id="anMixTotal" data-an>0</span></b><span>إيراد الفترة</span></div></div>
+          </div>
+          <div class="mix-list">
+            <div><span><i style="background:#a9d7f5"></i>منتجات رقمية</span><b id="anMixDigitalPct">—</b></div>
+            <div><span><i style="background:rgba(255,255,255,.4)"></i>منتجات ملموسة</span><b id="anMixPhysicalPct">—</b></div>
+            <div style="border-top:1px solid rgba(255,255,255,.08);padding-top:10px">
+              <span>رسوم المنصة ($6 × بيع مدفوع)</span><b style="color:var(--accent)" id="anFeesInline">—</b>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Chunked upload simulation ===== -->
+    <section class="card upload" id="uploadCard" style="animation-delay:.3s">
+      <h3>رفع ملف منتج رقمي — Chunked Upload</h3>
+      <p class="sub">رفع مجزّأ متوازٍ إلى تخزين معزول خاص بمتجرك · قابل للاستئناف · يُفحص أمنيًا قبل النشر</p>
+      <div class="file-row">
+        <div class="file-ic">🎬</div>
+        <div class="file-meta">
+          <b dir="ltr" style="text-align:right">marketing-masterclass-full-course.zip</b>
+          <span>الحجم الكلي: <b style="color:var(--text)">10.0 GB</b> · 40 جزءًا (Chunk) × 256MB · S3 Multipart Upload</span>
+        </div>
+        <button class="btn btn-lime" id="upBtn" onclick="toggleUpload()">▶ بدء الرفع</button>
+        <button class="btn btn-ghost" id="dropBtn" onclick="simulateDrop()" disabled>محاكاة انقطاع الاتصال</button>
+      </div>
+      <div class="up-shell"><div class="up-fill" id="upFill"></div></div>
+      <div class="up-stats">
+        <span>النسبة: <b class="lime" id="upPct">0%</b></span>
+        <span>المرفوع: <b id="upDone">0.0 GB</b> / 10.0 GB</span>
+        <span>السرعة: <b id="upSpeed">— MB/s</b></span>
+        <span>الوقت المتبقي: <b id="upEta">—</b></span>
+        <span>الحالة: <b id="upState">بانتظار البدء</b></span>
+      </div>
+      <div class="chunks" id="chunks"></div>
+      <p class="secure-note">🔒 بعد اكتمال الرفع يُفحص الملف في بيئة معزولة (Sandbox + فحص برمجيات خبيثة) قبل أي نشر، ويُسلّم للزبائن فقط عبر <b>روابط تحميل موقّعة Presigned URLs</b> تنتهي بعد مدة أو عدد تحميلات محدد.</p>
+    </section>
+
+    <!-- ===== Products ===== -->
+    <section class="card products" id="productsCard" style="animation-delay:.36s">
+      <h3>أداء المنتجات — الفترة</h3>
+      <p class="sub">من طلباتك المدفوعة المسجلة، مرتّبة بالإيراد · المنصة لا تلمس أموال التجار</p>
+      <table>
+        <thead>
+          <tr><th>المنتج</th><th>النوع</th><th>السعر</th><th>الوحدات المباعة</th><th>الإيراد</th></tr>
+        </thead>
+        <tbody id="anProductsBody">
+          <tr><td colspan="5">جارٍ تحميل بيانات متجرك…</td></tr>
+        </tbody>
+      </table>
+      <p class="secure-note">🛡️ عزل كامل بين التجار (Row-Level Security + مجلدات تخزين معزولة)، تشفير AES-256 للبيانات المخزنة وTLS 1.3 أثناء النقل، وسجلات تدقيق لكل عملية حساسة.</p>
+    </section>
+
+    </div>
+
+    <!-- ===== View: Analytics (Venus channels + reviews) ===== -->
+    <div class="view" data-view="analytics">
+      <section class="kpis">
+        <div class="card kpi">
+          <div class="label">جلسات اليوم <span class="demo-badge">بيانات تجريبية</span></div>
+          <div class="num"><span>—</span></div>
+          <div class="sub">لا حركة متاجر حية بعد — تُفعّل عند إطلاق المتاجر</div>
+        </div>
+        <div class="card kpi">
+          <div class="label">معدل التحويل <span class="demo-badge">بيانات تجريبية</span></div>
+          <div class="num"><span>—</span></div>
+          <div class="sub">يُحسب فقط من جلسات حقيقية — غير متاح بعد</div>
+        </div>
+        <div class="card kpi">
+          <div class="label">متوسط قيمة الطلب <span class="badge an-range-label">آخر 30 يومًا</span></div>
+          <div class="num"><span class="counter" id="anAov" data-an>0</span></div>
+          <div class="sub" id="anAovSub">من — طلبًا مدفوعًا في الفترة</div>
+        </div>
+      </section>
+      <section class="card" style="margin-top:16px">
+        <h3>المبيعات حسب القناة — Sales by Channel <span class="demo-badge">بيانات تجريبية</span></h3>
+        <p class="sub">بيانات تجريبية — لا قنوات حقيقية قبل إطلاق المتاجر</p>
+        <div class="ch-row"><span class="ch-name">بحث عضوي</span><div class="ch-track"><div class="ch-fill lead" style="--v:0"></div></div><b>—</b></div>
+        <div class="ch-row"><span class="ch-name">مباشر</span><div class="ch-track"><div class="ch-fill" style="--v:0"></div></div><b>—</b></div>
+        <div class="ch-row"><span class="ch-name">تواصل اجتماعي</span><div class="ch-track"><div class="ch-fill" style="--v:0"></div></div><b>—</b></div>
+        <div class="ch-row"><span class="ch-name">إحالات وشركاء</span><div class="ch-track"><div class="ch-fill" style="--v:0"></div></div><b>—</b></div>
+      </section>
+      <section class="card" style="margin-top:16px">
+        <h3>تقييمات الزبائن — Reviews <span class="demo-badge">بيانات تجريبية</span></h3>
+        <p class="sub">أحدث التقييمات على منتجاتك المنشورة</p>
+        <table>
+          <thead><tr><th>المنتج</th><th>التقييم</th><th>أحدث تعليق</th><th>الحالة</th></tr></thead>
+          <tbody>
+            <tr><td><b>كورس التسويق الرقمي الكامل</b></td><td class="price">★ 4.9</td><td>محتوى ضخم ومنظّم — التحميل كان فوريًا</td><td><span class="pill ok">موثّق ✓</span></td></tr>
+            <tr><td><b>حزمة قوالب المتاجر HTML/CSS</b></td><td class="price">★ 4.7</td><td>قوالب نظيفة وسهلة التعديل</td><td><span class="pill ok">موثّق ✓</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- ===== View: Goals (V20 progress rings) ===== -->
+    <div class="view" data-view="goals">
+      <section class="card" style="margin-top:18px">
+        <h3>أهداف هذا الربع — Goals <span class="demo-badge">بيانات تجريبية</span></h3>
+        <p class="sub">دوائر تقدم على طريقة V20 — تُحدّث مع كل عملية بيع عبر Stripe Connect</p>
+        <div class="rings">
+          <div class="ring-box">
+            <div class="ring">
+              <svg width="128" height="128" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="#a9d7f5" stroke-width="13" stroke-linecap="round" stroke-dasharray="235.2 326.7"/></svg>
+              <div class="rc"><div><b><span class="counter" data-target="72">0</span>%</b><span>من الهدف</span></div></div>
+            </div>
+            <b>إيرادات الربع</b>
+            <p class="sub">$69,420 من $96,000</p>
+          </div>
+          <div class="ring-box">
+            <div class="ring">
+              <svg width="128" height="128" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="13" stroke-linecap="round" stroke-dasharray="189.5 326.7"/></svg>
+              <div class="rc"><div><b><span class="counter" data-target="58">0</span>%</b><span>من الهدف</span></div></div>
+            </div>
+            <b>زبائن نشطون شهريًا</b>
+            <p class="sub">5,800 من 10,000</p>
+          </div>
+          <div class="ring-box">
+            <div class="ring">
+              <svg width="128" height="128" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="13" stroke-linecap="round" stroke-dasharray="274.5 326.7"/></svg>
+              <div class="rc"><div><b><span class="counter" data-target="84">0</span>%</b><span>من الهدف</span></div></div>
+            </div>
+            <b>منتجات منشورة</b>
+            <p class="sub">128 من 150</p>
+          </div>
+        </div>
+      </section>
+      <section class="card" style="margin-top:16px">
+        <h3>أهداف تفصيلية <span class="demo-badge">بيانات تجريبية</span></h3>
+        <p class="sub">تقدّم كل هدف — الأشرطة تنمو بحركة transform فقط</p>
+        <div class="ch-row"><span class="ch-name">مبيعات رقمية</span><div class="ch-track"><div class="ch-fill lead" style="--v:.76"></div></div><b>76%</b></div>
+        <div class="ch-row"><span class="ch-name">مبيعات ملموسة</span><div class="ch-track"><div class="ch-fill" style="--v:.54"></div></div><b>54%</b></div>
+        <div class="ch-row"><span class="ch-name">أسواق جديدة</span><div class="ch-track"><div class="ch-fill" style="--v:.40"></div></div><b>40%</b></div>
+      </section>
+    </div>
+
+    <div class="dash-art" aria-hidden="true">
+      <svg class="art" viewBox="0 0 260 90" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 78 C60 70 90 44 130 40 C170 36 210 18 252 10 L252 84 L8 84 Z" fill="rgba(169,215,245,.07)" stroke="none"/>
+        <path d="M8 78 C60 70 90 44 130 40 C170 36 210 18 252 10"/>
+        <circle cx="130" cy="40" r="3.5" fill="currentColor" stroke="none"/>
+        <circle cx="252" cy="10" r="3.5" fill="currentColor" stroke="none"/>
+        <path d="M240 10 h12 v12" stroke="rgba(255,255,255,.8)"/>
+      </svg>
+    </div>
+
+    <footer>Avilton ACCC — لوحة تحكم التاجر · نموذج أول Prototype بأسلوب PINEA — الزجاج السائل</footer>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  /* ===== Animated counters (ease-out cubic) ===== */
+  function animateCounter(el){
+    if(el.hasAttribute("data-an")) return; // Phase B: analytics-managed values render from the live function only
+    var target = parseFloat(el.getAttribute("data-target"));
+    var prefix = el.getAttribute("data-prefix") || "";
+    if(REDUCED){ el.textContent = (prefix + Math.round(target).toLocaleString("en-US")); return; }
+    var dur = 2100, t0 = null;
+    function fmt(v){ return prefix + Math.round(v).toLocaleString("en-US"); }
+    function tick(ts){
+      if(!t0) t0 = ts;
+      var p = Math.min((ts-t0)/dur, 1);
+      var eased = p>=1 ? 1 : 1 - Math.pow(2, -10*p);
+      el.textContent = fmt(target * eased);
+      if(p<1) requestAnimationFrame(tick);
+      else el.textContent = fmt(target);
+    }
+    requestAnimationFrame(tick);
+  }
+  document.querySelectorAll(".counter").forEach(animateCounter);
+
+  /* ===== Sparklines (Canvas, no libraries) ===== */
+  document.querySelectorAll("canvas.spark").forEach(function(cv){
+    var pts = cv.getAttribute("data-points").split(",").map(Number);
+    function draw(){
+      var dpr = window.devicePixelRatio || 1;
+      var w = cv.clientWidth, h = cv.clientHeight;
+      if(!w) return;
+      cv.width = w*dpr; cv.height = h*dpr;
+      var ctx = cv.getContext("2d"); ctx.scale(dpr,dpr);
+      var max = Math.max.apply(null, pts), min = Math.min.apply(null, pts);
+      var stepX = w/(pts.length-1);
+      ctx.beginPath();
+      pts.forEach(function(v,i){
+        var x = i*stepX, y = h - ((v-min)/(max-min || 1))*(h-8) - 4;
+        i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+      });
+      ctx.strokeStyle = "#a9d7f5"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+      ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
+      var grad = ctx.createLinearGradient(0,0,0,h);
+      grad.addColorStop(0,"rgba(169,215,245,.35)"); grad.addColorStop(1,"rgba(169,215,245,0)");
+      ctx.fillStyle = grad; ctx.fill();
+    }
+    draw(); window.addEventListener("resize", draw);
+  });
+
+  /* ===== Revenue bars (SVG, no libraries) ===== */
+  var months = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  var values = [42,48,45,58,63,59,71,78,74,86,92,96]; // ×100 USD illustrative
+  var bars = document.getElementById("bars"), labels = document.getElementById("barLabels");
+  var W = 560, H = 190, base = 190, bw = 30, gap = (W - bw*12)/13;
+  var maxV = Math.max.apply(null, values);
+  values.forEach(function(v,i){
+    var x = gap + i*(bw+gap);
+    var h = Math.round((v/maxV)*(H-26));
+    var y = base - h;
+    var rect = document.createElementNS("http://www.w3.org/2000/svg","rect");
+    rect.setAttribute("x", x); rect.setAttribute("y", y);
+    rect.setAttribute("width", bw); rect.setAttribute("height", h);
+    rect.setAttribute("rx", 8);
+    rect.setAttribute("fill", v===maxV ? "#a9d7f5" : "rgba(255,255,255,.28)");
+    bars.appendChild(rect);
+    if(!REDUCED){
+      // Grow via transform scaleY from the bottom edge — height/y never animated
+      rect.style.transformBox = "fill-box";
+      rect.style.transformOrigin = "50% 100%";
+      rect.style.transform = "scaleY(0)";
+      rect.style.transition = "transform 1.8s cubic-bezier(.22,1,.36,1) " + (i*0.06) + "s";
+      requestAnimationFrame(function(){ rect.style.transform = "scaleY(1)"; });
+    }
+    var t = document.createElementNS("http://www.w3.org/2000/svg","text");
+    t.setAttribute("x", x + bw/2); t.setAttribute("y", 212);
+    t.textContent = months[i].slice(0,5);
+    labels.appendChild(t);
+    var val = document.createElementNS("http://www.w3.org/2000/svg","text");
+    val.setAttribute("x", x + bw/2); val.setAttribute("y", y - 7);
+    val.setAttribute("fill", v===maxV ? "#a9d7f5" : "#a9b3a4");
+    val.setAttribute("font-size", "10"); val.setAttribute("text-anchor", "middle");
+    val.textContent = "$" + (v*100).toLocaleString("en-US");
+    labels.appendChild(val);
+  });
+
+  /* ===== Donut: final values set directly (dasharray never transitioned); entrance = opacity fade, skipped if REDUCED ===== */
+  var C = 2 * Math.PI * 54; // ≈ 339.3
+  var donutD = document.getElementById("donutDigital");
+  var donutP = document.getElementById("donutPhysical");
+  var dLen = C * 0.58, pLen = C * 0.42;
+  donutD.setAttribute("stroke-dasharray", dLen + " " + C);
+  donutP.setAttribute("stroke-dasharray", pLen + " " + C);
+  donutP.setAttribute("transform", "rotate(" + (0.58*360) + " 66 66)");
+  if(!REDUCED){
+    [donutD, donutP].forEach(function(el, idx){
+      el.style.opacity = "0";
+      el.style.transition = "opacity 1.4s cubic-bezier(.22,1,.36,1) " + (idx*0.2) + "s";
+    });
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        donutD.style.opacity = "1"; donutP.style.opacity = "1";
+      });
+    });
+  }
+
+  /* ===== Chunked upload simulation ===== */
+  var TOTAL_GB = 10, CHUNKS = 40;
+  var chunksBox = document.getElementById("chunks");
+  var chunkEls = [];
+  for(var i=0;i<CHUNKS;i++){
+    var c = document.createElement("span");
+    c.className = "chunk"; c.title = "Chunk " + (i+1);
+    chunksBox.appendChild(c); chunkEls.push(c);
+  }
+  var up = { running:false, done:0, timer:null, lastTick:0, speed:0 };
+  var upBtn = document.getElementById("upBtn"), dropBtn = document.getElementById("dropBtn");
+  var fill = document.getElementById("upFill"), pct = document.getElementById("upPct"),
+      doneEl = document.getElementById("upDone"), speedEl = document.getElementById("upSpeed"),
+      etaEl = document.getElementById("upEta"), stateEl = document.getElementById("upState");
+
+  function fmtEta(sec){
+    if(!isFinite(sec) || sec<0) return "—";
+    if(sec<60) return Math.ceil(sec) + " ثانية";
+    return Math.floor(sec/60) + " د " + Math.ceil(sec%60) + " ث";
+  }
+  function renderUpload(){
+    var p = up.done / TOTAL_GB;
+    fill.style.transform = "scaleX(" + p + ")";
+    pct.textContent = (p*100).toFixed(1) + "%";
+    doneEl.textContent = up.done.toFixed(2) + " GB";
+    var doneChunks = Math.floor(p * CHUNKS);
+    chunkEls.forEach(function(el,idx){
+      el.className = "chunk" + (idx < doneChunks ? " done" : (idx === doneChunks && up.running ? " now" : ""));
+    });
+  }
+  function stepUpload(){
+    // Simulate parallel chunk throughput: ~0.9–1.6 GB per tick burst
+    var burst = 0.22 + Math.random()*0.30;
+    up.done = Math.min(TOTAL_GB, up.done + burst);
+    var now = performance.now();
+    var dt = (now - up.lastTick)/1000; up.lastTick = now;
+    up.speed = dt>0 ? (burst/dt) : 0;
+    speedEl.textContent = (up.speed*1024).toFixed(0) + " MB/s";
+    var remaining = TOTAL_GB - up.done;
+    etaEl.textContent = up.speed>0 ? fmtEta(remaining/up.speed) : "—";
+    renderUpload();
+    if(up.done >= TOTAL_GB){
+      stopUpload();
+      stateEl.textContent = "اكتمل الرفع ✓ — جارٍ الفحص الأمني في بيئة معزولة قبل النشر";
+      stateEl.style.color = "var(--accent)";
+      upBtn.textContent = "↺ رفع جديد"; upBtn.disabled = false;
+      dropBtn.disabled = true;
+      speedEl.textContent = "—"; etaEl.textContent = "0 ثانية";
+    }
+  }
+  function startUpload(){
+    if(up.done >= TOTAL_GB){ up.done = 0; stateEl.style.color = ""; }
+    up.running = true; up.lastTick = performance.now();
+    stateEl.textContent = "جارٍ الرفع — أجزاء متوازية عبر CDN";
+    upBtn.textContent = "⏸ إيقاف مؤقت"; dropBtn.disabled = false;
+    up.timer = setInterval(stepUpload, 220);
+  }
+  function stopUpload(){
+    up.running = false;
+    if(up.timer){ clearInterval(up.timer); up.timer = null; }
+  }
+  window.toggleUpload = function(){
+    if(up.running){
+      stopUpload();
+      stateEl.textContent = "متوقف مؤقتًا — الرفع قابل للاستئناف من آخر جزء مكتمل";
+      upBtn.textContent = "▶ استئناف الرفع";
+      dropBtn.disabled = true;
+      renderUpload();
+    } else { startUpload(); }
+  };
+  window.simulateDrop = function(){
+    if(!up.running) return;
+    stopUpload();
+    stateEl.textContent = "⚠ انقطع الاتصال — الأجزاء المكتملة محفوظة، الاستئناف جاهز";
+    stateEl.style.color = "#ffd34d";
+    upBtn.textContent = "▶ استئناف الرفع"; dropBtn.disabled = true;
+    speedEl.textContent = "0 MB/s"; etaEl.textContent = "—";
+    renderUpload();
+    setTimeout(function(){
+      if(!up.running && up.done < TOTAL_GB){
+        stateEl.style.color = "";
+        startUpload();
+        stateEl.textContent = "تمت إعادة الاتصال — استُؤنف الرفع تلقائيًا من آخر جزء";
+      }
+    }, 1600);
+  };
+  renderUpload();
+
+  /* ===== Sidebar nav + V20-style view switching ===== */
+  function showView(name){
+    document.querySelectorAll(".view").forEach(function(v){ v.classList.toggle("show", v.getAttribute("data-view")===name); });
+    document.querySelectorAll("[data-nav]").forEach(function(n){ n.classList.toggle("active", n.getAttribute("data-nav")===name); });
+    window.scrollTo({ top:0, behavior: REDUCED ? "auto" : "smooth" });
+  }
+  function jumpTo(cardId){
+    showView("overview");
+    setTimeout(function(){
+      var el = document.getElementById(cardId);
+      if(el) el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block:"start" });
+    }, 60);
+  }
+  document.querySelectorAll("[data-nav]").forEach(function(item){
+    item.addEventListener("click", function(){
+      var target = item.getAttribute("data-nav");
+      if(target === "products"){ jumpTo("productsCard"); return; }
+      if(target === "files"){ jumpTo("uploadCard"); return; }
+      if(document.querySelector('.view[data-view="' + target + '"]')){ showView(target); return; }
+      document.querySelectorAll("[data-nav]").forEach(function(n){ n.classList.toggle("active", n===item); });
+    });
+  });
+
+  /* ===== Scroll reveal — fluid, water-like appearance ===== */
+  var allCards = document.querySelectorAll(".card");
+  if(REDUCED || !("IntersectionObserver" in window)){
+    allCards.forEach(function(el){ el.classList.add("in"); });
+  } else {
+    var dio = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          var el = e.target;
+          var sibs = Array.prototype.filter.call(el.parentNode.children, function(c){ return c.classList && c.classList.contains("card"); });
+          var idx = sibs.indexOf(el);
+          el.style.transitionDelay = (idx>0 ? Math.min(idx,4)*0.1 : 0) + "s";
+          el.classList.add("in");
+          setTimeout(function(){ el.style.transitionDelay = ""; }, 1500);
+          dio.unobserve(el);
+        }
+      });
+    }, {threshold:.08, rootMargin:"0px 0px -40px 0px"});
+    allCards.forEach(function(el){ dio.observe(el); });
+  }
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var root = document.documentElement;
+  var btn = document.getElementById("themeToggle");
+  function paint(){ if(btn) btn.textContent = root.getAttribute("data-theme")==="light" ? "\u2600\uFE0F" : "\uD83C\uDF19"; }
+  function applyTheme(next){
+    root.setAttribute("data-theme", next);
+    try{ localStorage.setItem("avilton-theme", next); }catch(e){}
+    paint();
+  }
+  paint();
+  if(btn){
+    btn.addEventListener("click", function(){
+      var next = root.getAttribute("data-theme")==="light" ? "dark" : "light";
+      if(REDUCED || !document.startViewTransition){ applyTheme(next); return; }
+      var r = btn.getBoundingClientRect();
+      var x = r.left + r.width/2, y = r.top + r.height/2;
+      var end = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      var vt = document.startViewTransition(function(){ applyTheme(next); });
+      if(vt && vt.ready){
+        vt.ready.then(function(){
+          root.animate(
+            { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + end + "px at " + x + "px " + y + "px)"] },
+            { duration: 780, easing: "cubic-bezier(.22,1,.36,1)", pseudoElement: "::view-transition-new(root)" }
+          );
+        }).catch(function(){});
+      }
+    });
+  }
+  /* Gentle pointer parallax on floating layers — translate property only, rAF-throttled */
+  var layers = document.querySelectorAll("[data-depth]");
+  if(!REDUCED && layers.length && window.matchMedia && window.matchMedia("(pointer:fine)").matches){
+    var tx = 0, ty = 0, cx = 0, cy = 0, rafId = null;
+    function update(){
+      cx += (tx - cx) * .055; cy += (ty - cy) * .055;
+      layers.forEach(function(el){
+        var d = parseFloat(el.getAttribute("data-depth")) || 10;
+        el.style.translate = (cx * d).toFixed(1) + "px " + (cy * d).toFixed(1) + "px";
+      });
+      if(Math.abs(tx - cx) > .0005 || Math.abs(ty - cy) > .0005){ rafId = requestAnimationFrame(update); }
+      else { rafId = null; }
+    }
+    document.addEventListener("pointermove", function(e){
+      tx = e.clientX / window.innerWidth - .5;
+      ty = e.clientY / window.innerHeight - .5;
+      if(!rafId) rafId = requestAnimationFrame(update);
+    }, { passive:true });
+  }
+})();
+</script>
+
+<script>
+/* ===== PINEA scene depth: pointer parallax across forest / mist / sheet — translate property only, heavy damping (lerp .04) ===== */
+(function(){
+  "use strict";
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var FINE = !!(window.matchMedia && window.matchMedia("(pointer:fine)").matches);
+  if(REDUCED || !FINE) return;
+  var layers = document.querySelectorAll("[data-scene-depth]");
+  if(!layers.length) return;
+  var tx = 0, ty = 0, cx = 0, cy = 0, rafId = null;
+  function update(){
+    cx += (tx - cx) * .04; cy += (ty - cy) * .04;
+    layers.forEach(function(el){
+      var d = parseFloat(el.getAttribute("data-scene-depth")) || 10;
+      el.style.translate = (cx * d).toFixed(1) + "px " + (cy * d).toFixed(1) + "px";
+    });
+    if(Math.abs(tx - cx) > .0004 || Math.abs(ty - cy) > .0004){ rafId = requestAnimationFrame(update); }
+    else { rafId = null; }
+  }
+  document.addEventListener("pointermove", function(e){
+    tx = e.clientX / window.innerWidth - .5;
+    ty = e.clientY / window.innerHeight - .5;
+    if(!rafId) rafId = requestAnimationFrame(update);
+  }, { passive:true });
+})();
+</script>
+
+<script>
+/* ===== Soft LED glow cycler: --led changes every exactly 5000ms, all boxes synchronized via :root ===== */
+(function(){
+  "use strict";
+  var COLORS = ["#57a8ff","#9a7bff","#ff7bc0","#4fe08a","#45d5f0","#ffa14f"]; /* blue → violet → pink → green → cyan → orange */
+  var root = document.documentElement;
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if(REDUCED){ root.style.setProperty("--led", "#a9d7f5"); return; } /* static glacier, no interval */
+  root.style.setProperty("--led", COLORS[0]);
+  var i = 0;
+  setInterval(function(){
+    i = (i + 1) % COLORS.length;
+    root.style.setProperty("--led", COLORS[i]); /* one style write per 5s; cards blend via box-shadow .8s transition — no layout, no reflow */
+  }, 5000);
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  /* ===== Session gate (Phase D) =====
+     بوابة واجهة (UI gate) بصدق موثّق: تتحقق من وجود رمز جلسة التاجر في
+     sessionStorage لهذا التبويب (نفس مفتاح كتلة الدخول في index.html).
+     الرمز رمز تحديث غير شفاف (opaque) وليس JWT لـ PostgREST — هذه البوابة
+     لا تمنح وصولًا لبيانات ولا تدّعي حماية خادمية؛ الوصول الحقيقي للبيانات
+     يمرّ عبر دوال الحافة التي تتحقق من الرمز بنفسها (نمط المنصة القائم).
+     بلا جلسة: تبقى طبقة البوابة ظاهرة فوق اللوحة وترشد لصفحة الدخول. */
+  var SESSION_KEY = "avilton.session.v1";
+  function loadSession(){
+    try {
+      var raw = sessionStorage.getItem(SESSION_KEY);
+      if(!raw) return null;
+      var s = JSON.parse(raw);
+      if(!s || !s.refresh_token) return null;
+      if(s.refresh_expires_at && Date.parse(s.refresh_expires_at) <= Date.now()) return null;
+      return s;
+    } catch(e) { return null; }
+  }
+  var gate = document.getElementById("sessionGate");
+  var chip = document.getElementById("sessChip");
+  var logoutBtn = document.getElementById("logoutBtn");
+  var session = loadSession();
+  if(session){
+    if(gate) gate.hidden = true;
+    if(chip){
+      chip.textContent = "🔐 " + (session.email || "تاجر مسجّل");
+      chip.classList.add("show");
+    }
+    if(logoutBtn) logoutBtn.hidden = false;
+  }
+  if(logoutBtn){
+    logoutBtn.addEventListener("click", function(){
+      try { sessionStorage.removeItem(SESSION_KEY); } catch(e) {}
+      window.location.href = "index.html#login";
+    });
+  }
+})();
+</script>
+</body>
+</html>
