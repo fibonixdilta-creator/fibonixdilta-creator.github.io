@@ -451,12 +451,12 @@ html[data-theme="light"] .login{background:linear-gradient(155deg,rgba(255,255,2
     </div>
     <nav class="topnav">
       <a href="#features">المزايا</a>
-      <a href="#wizard">ابدأ متجرك</a>
+      <a href="settings.html">إعدادات المتجر</a>
       <a href="#login">تسجيل الدخول</a>
       <a href="dashboard.html">لوحة التحكم</a>
     </nav>
     <button class="icon-btn" id="themeToggle" type="button" title="تبديل المظهر — انتقال دائري">🌙</button>
-    <button class="btn btn-lime" onclick="document.getElementById('wizard').scrollIntoView({behavior:'smooth'})">أنشئ متجرك مجانًا</button>
+    <a class="btn btn-lime" href="settings.html" style="text-decoration:none;display:inline-block">إعدادات متجري</a>
   </header>
 
   <!-- ===== Hero ===== -->
@@ -485,7 +485,7 @@ html[data-theme="light"] .login{background:linear-gradient(155deg,rgba(255,255,2
     </div>
 
     <div class="cta-row">
-      <button class="btn btn-lime" onclick="startWizard()">ابدأ الآن — سؤالان فقط</button>
+      <a class="btn btn-lime" href="settings.html" style="text-decoration:none;display:inline-block">إعداد متجري</a>
       <a class="btn btn-ghost" href="dashboard.html" style="text-decoration:none;display:inline-block">معاينة لوحة التحكم</a>
     </div>
     <div class="hero-stats">
@@ -553,206 +553,6 @@ html[data-theme="light"] .login{background:linear-gradient(155deg,rgba(255,255,2
     </div>
   </section>
 
-  <!-- ===== Wizard ===== -->
-  <section class="wizard reveal" id="wizard"><span class="glass-edge" aria-hidden="true"></span>
-    <div class="wizard-head">
-      <h2>معالج إنشاء المتجر</h2>
-      <span class="tag">Smart Wizard</span>
-    </div>
-    <div class="sec-orn" aria-hidden="true"></div>
-    <div class="progress-shell"><div class="progress-fill" id="progressFill"></div></div>
-    <div class="progress-meta">
-      <span id="progressLabel">الخطوة 1 من 7</span>
-      <span id="progressPct">0%</span>
-    </div>
-    <div class="steps-dots" id="stepsDots"></div>
-
-    <!-- Panel 0 : Q1 -->
-    <div class="panel show" data-panel="0">
-      <div class="q-title">السؤال الأول: ما نوع متجرك؟</div>
-      <p class="q-sub">اختيارك يحدّد الأدوات التي نجهّزها لك: إدارة ملفات وروابط تحميل آمنة للمنتجات الرقمية، أو مخزون وشحن وتتبّع للمنتجات الملموسة.</p>
-      <div class="choices">
-        <button type="button" class="choice" data-q="storeType" data-v="digital">
-          <span class="ic">💾</span><b>متجر منتجات رقمية</b>
-          <span>ملفات، كورسات، كتب، برامج… تسليم فوري بروابط تحميل موقّعة وآمنة حتى 10GB للملف.</span>
-        </button>
-        <button type="button" class="choice" data-q="storeType" data-v="physical">
-          <span class="ic">📦</span><b>متجر منتجات ملموسة</b>
-          <span>منتجات تُشحن للزبون: مخزون، حساب شحن تلقائي، تتبّع طلبات وإدارة مرتجعات.</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Panel 1 : Q2 -->
-    <div class="panel" data-panel="1">
-      <div class="q-title">السؤال الثاني: كيف تريد بناء متجرك؟</div>
-      <p class="q-sub">يمكنك التبديل بين الطريقتين لاحقًا في أي وقت من لوحة التحكم دون أن تفقد أي شيء بنيته.</p>
-      <div class="choices">
-        <button type="button" class="choice" data-q="buildMode" data-v="guided">
-          <span class="ic">🧭</span><b>بناء موجّه خطوة بخطوة</b>
-          <span>نرافقك خطوة بخطوة: الهوية، أول منتج، الدفع، النطاق، ثم النشر — مع شرح بجانب كل حقل.</span>
-        </button>
-        <button type="button" class="choice" data-q="buildMode" data-v="ai">
-          <span class="ic">✨</span><b>بناء تلقائي بالذكاء الاصطناعي</b>
-          <span>ارفع صورة تصميم أو ملف قالب أو اكتب وصفًا، ويبني الذكاء الاصطناعي متجرك كاملًا ثم تعدّله بسهولة.</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Panel 2 : Identity -->
-    <div class="panel" data-panel="2">
-      <div class="q-title">الخطوة 1: هوية المتجر</div>
-      <p class="q-sub">هذه الهوية هي أول ما يراه زبائنك، وهي أساس ثقتهم بمتجرك.</p>
-      <div class="field">
-        <label for="storeName">اسم المتجر</label>
-        <input type="text" id="storeName" placeholder="مثال: متجر النور الرقمي">
-        <p class="hint">اختر اسمًا قصيرًا وسهل التذكّر والنطق — سيظهر في نطاقك الفرعي وفواتير زبائنك.</p>
-      </div>
-      <div class="field">
-        <label for="storeColor">لون العلامة الرئيسي</label>
-        <div class="color-row">
-          <input type="color" id="storeColor" value="#a9d7f5">
-          <span style="color:var(--muted);font-size:.85rem">يُستخدم في الأزرار والعناوين وروابط متجرك.</span>
-        </div>
-        <p class="hint">لون واحد زاهٍ على خلفية هادئة يمنح متجرك مظهرًا احترافيًا مميزًا مثل تصميم PINEA المرجعي.</p>
-      </div>
-      <div class="field">
-        <label for="storeFont">خط المتجر</label>
-        <select id="storeFont">
-          <option value="geometric">هندسي نظيف — Geometric Sans</option>
-          <option value="classic">كلاسيكي أنيق — Classic Serif</option>
-          <option value="rounded">مستدير ودود — Rounded</option>
-        </select>
-        <p class="hint">الخط الهندسي النظيف هو الخيار المرجعي للمنصة: أرقام كبيرة واضحة وقراءة مريحة على كل الشاشات.</p>
-      </div>
-      <div class="field">
-        <label for="storeDesc">وصف المتجر</label>
-        <textarea id="storeDesc" placeholder="جملة أو جملتان تصفان ما تبيعه ولمن…"></textarea>
-        <p class="hint">يظهر هذا الوصف في نتائج البحث (SEO) وفي صفحة متجرك الرئيسية — اكتبه بلغة زبائنك.</p>
-      </div>
-    </div>
-
-    <!-- Panel 3 : First product -->
-    <div class="panel" data-panel="3">
-      <div class="q-title">الخطوة 2: أضف أول منتج</div>
-      <p class="q-sub" id="productSub">منتج واحد مكتمل أفضل من عشرة ناقصة — أكمل هذا المنتج وستتكرر العملية بسهولة مع الباقي.</p>
-      <div class="ai-box" id="aiBox" style="display:none;margin-bottom:18px">
-        <b>وضع الذكاء الاصطناعي مفعّل:</b>
-        <span style="color:var(--muted);font-size:.9rem;line-height:1.8"> ارفع صورة تصميم أو ملف قالب (ZIP/HTML) أو اكتب وصفًا في حقل الوصف أسفله، وسيولّد الذكاء الاصطناعي صفحة المنتج والمتجر كاملًا. (محاكاة في هذا النموذج الأول.)</span>
-      </div>
-      <div class="field">
-        <label for="productName">اسم المنتج</label>
-        <input type="text" id="productName" placeholder="مثال: كورس التسويق الرقمي الكامل">
-        <p class="hint">اسم واضح يصف الفائدة مباشرة يرفع نسبة النقر والشراء أكثر من الأسماء الغامضة.</p>
-      </div>
-      <div class="field">
-        <label for="productPrice">السعر (USD)</label>
-        <input type="text" id="productPrice" inputmode="decimal" placeholder="49.00">
-        <p class="hint">تذكير بالبنية المالية: رسوم المنصة ثابتة $6 على كل عملية بيع عبر Stripe Connect، والباقي يذهب مباشرة إلى حسابك.</p>
-      </div>
-      <div class="field" id="fileField">
-        <label for="productFile">ملف المنتج الرقمي</label>
-        <input type="text" id="productFile" placeholder="course-full-package.zip — حتى 10GB">
-        <p class="hint">يُرفع ملفك بتقنية الرفع المجزّأ Chunked Upload إلى تخزين معزول خاص بمتجرك، ويُفحص أمنيًا قبل النشر، ثم يُسلَّم للزبائن بروابط موقّعة منتهية الصلاحية.</p>
-      </div>
-      <div class="field" id="stockField" style="display:none">
-        <label for="productStock">الكمية بالمخزون</label>
-        <input type="text" id="productStock" inputmode="numeric" placeholder="100">
-        <p class="hint">تتبّع المخزون تلقائيًا وتنبيهك قبل النفاد — أساس إدارة المنتجات الملموسة والشحن والمرتجعات.</p>
-      </div>
-    </div>
-
-    <!-- Panel 4 : Payment -->
-    <div class="panel" data-panel="4">
-      <div class="q-title">الخطوة 3: ربط بوابة الدفع</div>
-      <p class="q-sub">نستخدم Stripe Connect: أموالك تصل إلى حسابك البنكي مباشرة، والمنصة لا تلمسها إطلاقًا.</p>
-      <div class="field">
-        <label for="payEmail">البريد الإلكتروني لحساب Stripe</label>
-        <input type="email" id="payEmail" placeholder="you@store.com">
-        <p class="hint">سيُفتح لك تدفّق Stripe Connect الآمن لإتمام التحقق البنكي (KYC) — المنصة لا ترى بياناتك البنكية أبدًا.</p>
-      </div>
-      <div class="field">
-        <label for="payCountry">بلد النشاط التجاري</label>
-        <select id="payCountry">
-          <option>المغرب</option><option>الإمارات</option><option>السعودية</option>
-          <option>فرنسا</option><option>ألمانيا</option><option>الولايات المتحدة</option><option>المملكة المتحدة</option>
-        </select>
-        <p class="hint">يحدّد البلد العملات ووسائل الدفع المتاحة لزبائنك ومتطلبات الامتثال الضريبي.</p>
-      </div>
-      <button type="button" class="btn btn-lime" id="connectStripeBtn" onclick="connectStripe()">ربط Stripe Connect</button>
-      <p class="ok-note" id="stripeStatus"></p>
-      <p class="hint" style="font-size:.8rem;color:var(--muted);line-height:1.8">ندعم البطاقات والمحافظ الرقمية والتحويلات، والفواتير التلقائية، والاسترداد، واشتراكات المنتجات الرقمية — مع كشف احتيال بالذكاء الاصطناعي في الوقت الفعلي. تنبيه صريح: هذه الخطوة محاكاة حاليًا — لا يوجد ربط فعلي بـ Stripe بعد؛ سيُربط حسابك بوضع اختبار Stripe (Test Mode) في خطوة لاحقة قبل استقبال أي مدفوعات حقيقية.</p>
-    </div>
-
-    <!-- Panel 5 : Subdomain -->
-    <div class="panel" data-panel="5">
-      <div class="q-title">الخطوة 4: نطاقك الفرعي المجاني</div>
-      <p class="q-sub">كل تاجر يحصل على نطاق فرعي مجاني مؤمّن بشهادة Wildcard SSL، ويمكنه ربط نطاق مخصص مجانًا لاحقًا.</p>
-      <div class="field">
-        <label for="slug">اسم النطاق الفرعي</label>
-        <div class="slug-row">
-          <input type="text" id="slug" placeholder="mystore">
-          <span class="suffix">.avilton.com</span>
-        </div>
-        <p class="ok-note" id="slugStatus"></p>
-        <p class="hint">أحرف إنجليزية صغيرة وأرقام وشرطات فقط. النطاق هو عنوان متجرك الدائم — اختره مطابقًا لاسم متجرك قدر الإمكان.</p>
-      </div>
-    </div>
-
-    <!-- Panel 6 : Preview & publish -->
-    <div class="panel" data-panel="6">
-      <div class="q-title">الخطوة 5: المعاينة وإنشاء الحساب</div>
-      <p class="q-sub">راجع ملخص متجرك ومعاينته الحية، ثم أنشئ حساب التاجر — يُحفظ متجرك مسودة أولًا، ويُفعَّل بعد إكمال التحقق بخطوتين (MFA).</p>
-      <div class="summary" id="summaryGrid"></div>
-      <div class="preview-card">
-        <div class="preview-top" id="previewTop">
-          <div style="font-weight:900;font-size:1.3rem" id="previewStore">متجرك</div>
-          <div style="font-size:.85rem;opacity:.85" id="previewDesc">وصف المتجر سيظهر هنا</div>
-        </div>
-        <div class="preview-body">
-          <div class="pname" id="previewProduct">أول منتج</div>
-          <div class="pprice" id="previewPrice">$0.00</div>
-          <p style="color:var(--muted);font-size:.85rem;margin-top:8px;line-height:1.8">صفحة منتج حقيقية قابلة للتعديل: سلة شراء Cart ودفع Checkout مدمجان ضمن متجرك المنشور.</p>
-        </div>
-      </div>
-
-      <!-- Merchant account (real registration via merchant-onboard) -->
-      <div class="account-box">
-        <div class="ab-title">🔐 حساب التاجر</div>
-        <p class="ab-sub">أنشئ حسابك الحقيقي على المنصة: تُحفظ بياناتك في قاعدة بيانات Avilton، ويُنشأ متجرك بحالة «مسودة» حتى تُكمل التحقق بخطوتين.</p>
-        <p class="err-note" id="onboardError" role="alert"></p>
-        <div class="field">
-          <label for="merchantEmail">البريد الإلكتروني للتاجر</label>
-          <input type="email" id="merchantEmail" autocomplete="email" placeholder="you@store.com">
-          <p class="hint">هذا بريد تسجيل الدخول إلى لوحة تحكم متجرك — يجب أن يكون فريدًا على المنصة كلها.</p>
-        </div>
-        <div class="field" style="margin-bottom:0">
-          <label for="merchantPassword">كلمة مرور الحساب</label>
-          <input type="password" id="merchantPassword" autocomplete="new-password" placeholder="12 حرفًا على الأقل">
-          <p class="hint">12 حرفًا على الأقل — تُخزَّن مجزّأة (Hash) في الخادم ولا تصلنا كنص صريح أبدًا.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Panel 7 : Success (real registration result) -->
-    <div class="panel" data-panel="7">
-      <div class="success">
-        <div class="big">✅</div>
-        <h3>تم إنشاء حساب التاجر ومتجرك بنجاح</h3>
-        <p>بريد الحساب: <b id="finalEmail">—</b><br>
-        نطاقك الفرعي المحجوز: <b dir="ltr" id="finalSlug">—</b><br>
-        حالة المتجر الآن: <b>مسودة — غير منشور بعد</b></p>
-        <p style="margin-top:14px">⚠️ <b>خطوة إلزامية باقية قبل التفعيل:</b> إكمال التحقق بخطوتين (MFA) — لن يُفعَّل حسابك ولن يُنشر متجرك قبل إتمامها. هذه هي الخطوة التالية مباشرة بعد هذا التسجيل.<br>
-        أدر منتجاتك ومبيعاتك وملفاتك من <a href="dashboard.html">لوحة تحكم التاجر</a>.</p>
-      </div>
-    </div>
-
-    <div class="wizard-foot">
-      <button type="button" class="btn btn-ghost" id="backBtn" onclick="go(-1)">→ السابق</button>
-      <button type="button" class="btn btn-lime" id="nextBtn" onclick="go(1)">التالي ←</button>
-    </div>
-  </section>
-
   <div class="sec-orn" aria-hidden="true"></div>
   <!-- ===== Merchant login (Phase D — wired live to merchant-login / merchant-mfa-enroll / merchant-mfa-verify) ===== -->
   <section class="login reveal" id="login"><span class="glass-edge" aria-hidden="true"></span>
@@ -765,7 +565,7 @@ html[data-theme="light"] .login{background:linear-gradient(155deg,rgba(255,255,2
       <div class="field">
         <label for="loginEmail">البريد الإلكتروني</label>
         <input type="email" id="loginEmail" autocomplete="username" placeholder="you@store.com">
-        <p class="hint">نفس البريد الذي أنشأت به حساب التاجر في المعالج أعلاه.</p>
+        <p class="hint">نفس البريد الذي أنشأت به حساب التاجر من صفحة إعدادات المتجر.</p>
       </div>
       <div class="field">
         <label for="loginPassword">كلمة المرور</label>
@@ -818,6 +618,7 @@ html[data-theme="light"] .login{background:linear-gradient(155deg,rgba(255,255,2
       <p class="login-note" id="loginDoneText">تم تسجيل الدخول بنجاح ✓</p>
       <div class="login-actions">
         <a class="btn btn-lime" href="dashboard.html" style="text-decoration:none;display:inline-block">الذهاب إلى لوحة التحكم ←</a>
+        <a class="btn btn-ghost" href="settings.html" style="text-decoration:none;display:inline-block">إعدادات متجري</a>
         <button class="btn btn-ghost" id="loginLogout" type="button">تسجيل الخروج</button>
       </div>
     </div>
@@ -831,295 +632,7 @@ html[data-theme="light"] .login{background:linear-gradient(155deg,rgba(255,255,2
 
 <div class="toast" id="toast"></div>
 
-<script>
-(function(){
-  "use strict";
-  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  var STEP_NAMES = ["نوع المتجر","طريقة البناء","هوية المتجر","أول منتج","ربط الدفع","النطاق الفرعي","المعاينة وإنشاء الحساب","تم إنشاء الحساب"];
-  var TOTAL = 7; // panels 0..6 are steps; 7 = success
-  var state = { step:0, storeType:null, buildMode:null, stripeConnected:false, onboarding:false, merchant:null };
 
-  /* ===== Real merchant registration (Supabase Edge Function: merchant-onboard) =====
-     المفتاح العام anon آمن في الواجهة بطبيعته؛ لا مفاتيح سرية هنا إطلاقًا. */
-  var ONBOARD_URL = "https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/merchant-onboard";
-  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
-
-  var panels = document.querySelectorAll(".panel");
-  var fill = document.getElementById("progressFill");
-  var label = document.getElementById("progressLabel");
-  var pct = document.getElementById("progressPct");
-  var dotsBox = document.getElementById("stepsDots");
-  var backBtn = document.getElementById("backBtn");
-  var nextBtn = document.getElementById("nextBtn");
-
-  STEP_NAMES.forEach(function(name,i){
-    var d = document.createElement("span");
-    d.className = "dot"; d.textContent = (i+1)+". "+name; d.id = "dot-"+i;
-    dotsBox.appendChild(d);
-  });
-
-  function toast(msg){
-    var t = document.getElementById("toast");
-    t.textContent = msg; t.classList.add("show");
-    clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 3200);
-  }
-
-  function render(){
-    panels.forEach(function(p,i){ p.classList.toggle("show", i===state.step); });
-    var shown = Math.min(state.step+1, TOTAL);
-    var percent = Math.round((state.step/(TOTAL-1))*100);
-    if(state.step===7) percent = 100;
-    fill.style.transform = "scaleX(" + (percent/100) + ")";
-    pct.textContent = percent + "%";
-    label.textContent = state.step===7 ? "اكتمل الإنشاء" : ("الخطوة "+shown+" من "+TOTAL);
-    STEP_NAMES.forEach(function(_,i){
-      var d = document.getElementById("dot-"+i);
-      d.classList.toggle("active", i===state.step);
-      d.classList.toggle("done", i<state.step);
-    });
-    backBtn.style.visibility = (state.step===0 || state.step===7) ? "hidden" : "visible";
-    nextBtn.textContent = state.step===6 ? "🚀 أنشئ الحساب والمتجر" : (state.step===7 ? "الذهاب إلى لوحة التحكم" : "التالي ←");
-    if(state.step===3){
-      var digital = state.storeType !== "physical";
-      document.getElementById("fileField").style.display = digital ? "" : "none";
-      document.getElementById("stockField").style.display = digital ? "none" : "";
-      document.getElementById("aiBox").style.display = state.buildMode==="ai" ? "" : "none";
-    }
-    if(state.step===6) buildPreview();
-  }
-
-  function val(id){ var el = document.getElementById(id); return el ? el.value.trim() : ""; }
-
-  function validate(){
-    switch(state.step){
-      case 0: if(!state.storeType){ toast("اختر نوع متجرك أولًا للمتابعة"); return false; } return true;
-      case 1: if(!state.buildMode){ toast("اختر طريقة بناء متجرك أولًا"); return false; } return true;
-      case 2:
-        if(!val("storeName")){ toast("أدخل اسم المتجر — هو هوية علامتك أمام الزبائن"); return false; }
-        return true;
-      case 3:
-        if(!val("productName")){ toast("أدخل اسم أول منتج"); return false; }
-        if(!val("productPrice")){ toast("أدخل سعر المنتج"); return false; }
-        return true;
-      case 4:
-        if(!state.stripeConnected){ toast("اربط Stripe Connect أولًا لتتمكن من استقبال المدفوعات"); return false; }
-        return true;
-      case 5:
-        if(!/^[a-z0-9-]+$/.test(val("slug"))){ toast("اختر نطاقًا فرعيًا صالحًا (أحرف إنجليزية صغيرة وأرقام وشرطات)"); return false; }
-        return true;
-      case 6:
-        var mEmail = val("merchantEmail");
-        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mEmail)){ showOnboardError("أدخل بريدًا إلكترونيًا صالحًا لحساب التاجر."); return false; }
-        if(val("merchantPassword").length < 12){ showOnboardError("كلمة المرور قصيرة — 12 حرفًا على الأقل."); return false; }
-        hideOnboardError();
-        return true;
-      default: return true;
-    }
-  }
-
-  function buildPreview(){
-    var name = val("storeName") || "متجرك";
-    var color = document.getElementById("storeColor").value || "#b8e62e";
-    var top = document.getElementById("previewTop");
-    top.style.background = "linear-gradient(120deg,#141c15,"+color+"55)";
-    document.getElementById("previewStore").textContent = name;
-    document.getElementById("previewDesc").textContent = val("storeDesc") || "وصف المتجر سيظهر هنا";
-    document.getElementById("previewProduct").textContent = val("productName") || "أول منتج";
-    var price = parseFloat(val("productPrice")) || 0;
-    document.getElementById("previewPrice").textContent = "$" + price.toFixed(2);
-    var typeLabel = state.storeType==="physical" ? "منتجات ملموسة" : "منتجات رقمية";
-    var modeLabel = state.buildMode==="ai" ? "تلقائي بالذكاء الاصطناعي" : "موجّه خطوة بخطوة";
-    var slug = val("slug") || "mystore";
-    document.getElementById("summaryGrid").innerHTML =
-      "<div><span>اسم المتجر</span><b>"+escapeHtml(name)+"</b></div>"+
-      "<div><span>نوع المتجر</span><b>"+typeLabel+"</b></div>"+
-      "<div><span>طريقة البناء</span><b>"+modeLabel+"</b></div>"+
-      "<div><span>الدفع</span><b>Stripe — يُربط بوضع الاختبار في خطوة لاحقة</b></div>"+
-      "<div><span>النطاق الفرعي</span><b dir='ltr'>"+escapeHtml(slug)+".avilton.com</b></div>"+
-      "<div><span>رسوم المنصة</span><b>$6 ثابتة لكل عملية بيع</b></div>";
-  }
-  function escapeHtml(s){ return s.replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-
-  function showOnboardError(msg){
-    var box = document.getElementById("onboardError");
-    if(box){ box.textContent = msg; box.classList.add("show"); }
-    toast(msg);
-  }
-  function hideOnboardError(){
-    var box = document.getElementById("onboardError");
-    if(box){ box.textContent = ""; box.classList.remove("show"); }
-  }
-
-  /* إنشاء حساب التاجر الحقيقي عبر دالة merchant-onboard.
-     خريطة الحقول: tenant_name وstore_name كلاهما من حقل «اسم المتجر» —
-     لا يوجد حقل شركة منفصل في الـWizard، والدالة تشتق tenants.slug من النطاق الفرعي. */
-  function submitOnboarding(){
-    if(state.onboarding) return;
-    state.onboarding = true;
-    hideOnboardError();
-    nextBtn.disabled = true;
-    nextBtn.textContent = "جارٍ إنشاء حسابك…";
-    var storeName = val("storeName");
-    var body = {
-      email: val("merchantEmail"),
-      password: val("merchantPassword"),
-      tenant_name: storeName,
-      store_name: storeName,
-      store_type: state.storeType,
-      build_mode: state.buildMode,
-      subdomain: val("slug")
-    };
-    fetch(ONBOARD_URL, {
-      method: "POST",
-      headers: {
-        "apikey": ANON_KEY,
-        "Authorization": "Bearer " + ANON_KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(body)
-    }).then(function(res){
-      return res.text().then(function(text){
-        var data = null;
-        try { data = text ? JSON.parse(text) : null; } catch(e) { data = null; }
-        return { status: res.status, data: data };
-      });
-    }).then(function(r){
-      state.onboarding = false;
-      nextBtn.disabled = false;
-      if(r.status === 201 && r.data){
-        state.merchant = r.data;
-        document.getElementById("finalEmail").textContent = body.email;
-        document.getElementById("finalSlug").textContent = (r.data.subdomain || body.subdomain) + ".avilton.com";
-        state.step = 7; render();
-        toast(r.data.message_ar || "تم إنشاء حساب التاجر ومتجره (مسودة).");
-        document.getElementById("wizard").scrollIntoView({behavior:"smooth", block:"start"});
-      } else {
-        nextBtn.textContent = "🚀 أنشئ الحساب والمتجر";
-        var msg = (r.data && r.data.message_ar) ? r.data.message_ar
-          : "حدث خطأ غير متوقع — حاول مجددًا.";
-        showOnboardError(msg); // نبقى في نفس الخطوة للتصحيح
-      }
-    }).catch(function(){
-      state.onboarding = false;
-      nextBtn.disabled = false;
-      nextBtn.textContent = "🚀 أنشئ الحساب والمتجر";
-      showOnboardError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
-    });
-  }
-
-  window.go = function(dir){
-    if(dir>0){
-      if(state.step===7){ window.location.href = "dashboard.html"; return; }
-      if(!validate()) return;
-      if(state.step===6){ submitOnboarding(); return; }
-      state.step++;
-    } else {
-      if(state.step>0) state.step--;
-    }
-    render();
-    document.getElementById("wizard").scrollIntoView({behavior:"smooth", block:"start"});
-  };
-
-  window.startWizard = function(){
-    document.getElementById("wizard").scrollIntoView({behavior:"smooth"});
-  };
-
-  window.connectStripe = function(){
-    var email = val("payEmail");
-    var st = document.getElementById("stripeStatus");
-    if(!email || email.indexOf("@")<0){ st.style.color="#ff9d9d"; st.textContent = "أدخل بريدًا إلكترونيًا صالحًا لبدء ربط Stripe Connect."; return; }
-    var btn = document.getElementById("connectStripeBtn");
-    btn.disabled = true; btn.textContent = "جارٍ فتح Stripe Connect الآمن…";
-    setTimeout(function(){
-      state.stripeConnected = true;
-      btn.textContent = "✓ تم حفظ خطوة الدفع (الربط الفعلي لاحقًا)";
-      st.style.color = "var(--lime)";
-      st.textContent = "تم حفظ بيانات هذه الخطوة (محاكاة) — لا يوجد ربط فعلي بـ Stripe بعد؛ سيُربط حسابك بوضع اختبار Stripe (Test Mode) في خطوة لاحقة.";
-      toast("تم حفظ خطوة الدفع — الربط الفعلي بـ Stripe لاحقًا بوضع الاختبار");
-    }, 900);
-  };
-
-  // Choice cards
-  document.querySelectorAll(".choice").forEach(function(card){
-    card.addEventListener("click", function(){
-      var q = card.getAttribute("data-q");
-      state[q] = card.getAttribute("data-v");
-      document.querySelectorAll('.choice[data-q="'+q+'"]').forEach(function(c){ c.classList.remove("selected"); });
-      card.classList.add("selected");
-      if(q==="storeType"){
-        var slugInput = document.getElementById("slug");
-        if(!slugInput.value) slugInput.value = "";
-      }
-      setTimeout(function(){ window.go(1); }, 260);
-    });
-  });
-
-  // Slug live check (simulated availability)
-  var slugInput = document.getElementById("slug");
-  slugInput.addEventListener("input", function(){
-    slugInput.value = slugInput.value.toLowerCase().replace(/[^a-z0-9-]/g,"");
-    var st = document.getElementById("slugStatus");
-    if(slugInput.value.length>=3){ st.textContent = "✓ "+slugInput.value+".avilton.com متاح"; }
-    else if(slugInput.value.length>0){ st.textContent = "أكمل 3 أحرف على الأقل…"; }
-    else { st.textContent = ""; }
-  });
-
-  // Suggest slug from store name
-  document.getElementById("storeName").addEventListener("change", function(){
-    if(!slugInput.value){
-      slugInput.value = this.value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,24);
-      slugInput.dispatchEvent(new Event("input"));
-    }
-  });
-
-  // Animated counters (hero)
-  function animateCounters(){
-    document.querySelectorAll(".counter").forEach(function(el){
-      var target = parseFloat(el.getAttribute("data-target"));
-      if(REDUCED){ el.textContent = target; return; }
-      var dur = 2000, t0 = null;
-      function tick(ts){
-        if(!t0) t0 = ts;
-        var p = Math.min((ts-t0)/dur, 1);
-        var eased = p>=1 ? 1 : 1 - Math.pow(2, -10*p);
-        el.textContent = Math.round(target * eased);
-        if(p<1) requestAnimationFrame(tick);
-      }
-      requestAnimationFrame(tick);
-    });
-  }
-  if("IntersectionObserver" in window){
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(e){ if(e.isIntersecting){ animateCounters(); io.disconnect(); } });
-    }, {threshold:.3});
-    io.observe(document.querySelector(".hero-stats"));
-  } else { animateCounters(); }
-
-
-  // Scroll reveal — fluid, water-like appearance
-  var revealEls = document.querySelectorAll(".reveal");
-  if(REDUCED || !("IntersectionObserver" in window)){
-    revealEls.forEach(function(el){ el.classList.add("in"); });
-  } else {
-    var rio = new IntersectionObserver(function(entries){
-      entries.forEach(function(e){
-        if(e.isIntersecting){
-          var el = e.target;
-          var sibs = Array.prototype.filter.call(el.parentNode.children, function(c){ return c.classList && c.classList.contains("reveal"); });
-          var idx = sibs.indexOf(el);
-          el.style.transitionDelay = (idx>0 ? Math.min(idx,4)*0.12 : 0) + "s";
-          el.classList.add("in");
-          setTimeout(function(){ el.style.transitionDelay = ""; }, 1500);
-          rio.unobserve(el);
-        }
-      });
-    }, {threshold:.08, rootMargin:"0px 0px -40px 0px"});
-    revealEls.forEach(function(el){ rio.observe(el); });
-  }
-
-  render();
-})();
-</script>
 
 <script>
 (function(){
@@ -1474,6 +987,51 @@ html[data-theme="light"] .login{background:linear-gradient(155deg,rgba(255,255,2
   }
 })();
 
+</script>
+
+<script>
+/* ===== Home utilities (settings rebuild): hero counters + scroll reveal =====
+   نُقل معالج إنشاء المتجر وكتلة ربطه المحمية إلى صفحة الإعدادات (settings.html)؛
+   هذه الكتلة الجديدة الصغيرة تُبقي عدّادات الواجهة الرئيسية وظهور الأقسام عند
+   التمرير عاملة هنا دون أي نسخ من الكتلة المحمية. */
+(function(){
+  "use strict";
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function animateCounters(){
+    document.querySelectorAll(".counter").forEach(function(el){
+      var target = parseFloat(el.getAttribute("data-target"));
+      if(isNaN(target)) return;
+      if(REDUCED){ el.textContent = target; return; }
+      var dur = 2000, t0 = null;
+      function tick(ts){
+        if(!t0) t0 = ts;
+        var p = Math.min((ts - t0) / dur, 1);
+        var eased = p >= 1 ? 1 : 1 - Math.pow(2, -10 * p);
+        el.textContent = Math.round(target * eased);
+        if(p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+  var stats = document.querySelector(".hero-stats");
+  if(stats && "IntersectionObserver" in window && !REDUCED){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ animateCounters(); io.disconnect(); } });
+    }, { threshold: .3 });
+    io.observe(stats);
+  } else if(stats){ animateCounters(); }
+  var revealEls = document.querySelectorAll(".reveal");
+  if(REDUCED || !("IntersectionObserver" in window)){
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  } else {
+    var rio = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add("in"); rio.unobserve(e.target); }
+      });
+    }, { threshold: .08, rootMargin: "0px 0px -40px 0px" });
+    revealEls.forEach(function(el){ rio.observe(el); });
+  }
+})();
 </script>
 </body>
 </html>

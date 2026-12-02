@@ -691,6 +691,16 @@ html[data-theme="light"] .demo-badge{color:#8a6d00;background:rgba(255,211,77,.1
 .an-skeleton .sk-card,.an-skeleton .sk-chart,.an-skeleton .sk-rows{animation:skPulse 1.2s ease-in-out infinite alternate}
 @keyframes skPulse{from{opacity:.55}to{opacity:.95}}
 [data-view="overview"].an-loading .kpis,[data-view="overview"].an-loading .grid2,[data-view="overview"].an-loading #productsCard,[data-view="overview"].an-loading #anEmpty{display:none}
+/* ===== Quick link to store settings page (settings rebuild) — insertion only ===== */
+.settings-link-card{display:flex;align-items:center;gap:16px;margin:16px 0 2px;padding:18px 22px;border-radius:28px;text-decoration:none;color:var(--text);background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.17);box-shadow:0 0 18px color-mix(in srgb,var(--led,#a9d7f5) 38%,transparent),0 0 42px color-mix(in srgb,var(--led,#a9d7f5) 16%,transparent);transition:transform .2s ease,box-shadow .8s ease-in-out;will-change:transform;transform:translateZ(0);touch-action:manipulation}
+.settings-link-card:hover{transform:translateY(-2px) translateZ(0)}
+.settings-link-card:active{transform:scale(.98) translateZ(0);transition-duration:.05s}
+.settings-link-card .sl-ic{font-size:1.7rem;line-height:1;flex:0 0 auto}
+.settings-link-card .sl-txt{flex:1;min-width:0}
+.settings-link-card .sl-txt b{display:block;font-size:1.02rem;font-weight:650;margin-bottom:3px}
+.settings-link-card .sl-txt span{font-size:.85rem;color:var(--muted);line-height:1.75}
+.settings-link-card .sl-go{flex:0 0 auto;font-weight:650;color:#a9d7f5;font-size:.9rem;white-space:nowrap}
+.settings-link-card:focus-visible{outline:2px solid #a9d7f5;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -778,6 +788,13 @@ html[data-theme="light"] .demo-badge{color:#8a6d00;background:rgba(255,211,77,.1
       <span class="an-note" id="anStatus">جارٍ التحميل…</span>
       <button type="button" class="range-btn" id="anRetry" hidden>↺ إعادة المحاولة</button>
     </div>
+
+    <!-- ===== Quick link: store settings page (settings rebuild) ===== -->
+    <a class="settings-link-card" href="settings.html">
+      <span class="sl-ic">⚙️</span>
+      <span class="sl-txt"><b>إعدادات المتجر</b><span>بيانات متجرك وشعاره وألوانه وروابط التواصل — أو ارفع متجرًا جاهزًا — كل إعداداتك في صفحة واحدة واضحة.</span></span>
+      <span class="sl-go">فتح الإعدادات ←</span>
+    </a>
 
     <!-- ===== View: Overview ===== -->
     <div class="view show" data-view="overview">
