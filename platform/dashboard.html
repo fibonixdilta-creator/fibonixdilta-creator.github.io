@@ -733,6 +733,67 @@ html.anim-paused .scene-forest,html.anim-paused .decor-dot,html.anim-paused .up-
 @media (max-width:640px){
 .layout,aside.sidebar,.side-full,.topbar{backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%)}
 }
+/* ===== Journey match: setup banner + onboarding questions + setup checklist ===== */
+.setup-banner{
+display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;padding:16px 18px;border-radius:22px;
+background:rgba(169,215,245,.09);border:1px solid rgba(169,215,245,.4);color:var(--text);
+font-size:.9rem;line-height:1.85;
+}
+.setup-banner[hidden]{display:none}
+.setup-banner b{color:#fff}
+.setup-banner a{color:var(--accent);font-weight:650;white-space:nowrap}
+.obq-card,.checklist-card{
+position:relative;border-radius:var(--radius);padding:22px;margin:0 0 16px;
+background:linear-gradient(155deg,rgba(255,255,255,.10),rgba(255,255,255,.04));
+border:1px solid rgba(255,255,255,.16);box-shadow:var(--shadow-float);
+}
+.obq-card[hidden],.checklist-card[hidden]{display:none}
+.obq-card h3,.checklist-card h3{font-size:1.12rem;font-weight:600;margin-bottom:6px}
+.obq-card .obq-sub,.checklist-card .ck-sub{color:var(--muted);font-size:.86rem;line-height:1.8;margin-bottom:14px}
+.obq-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+.obq-choice{
+appearance:none;cursor:pointer;font-family:inherit;text-align:start;color:var(--text);
+background:rgba(2,10,9,.35);border:1px solid rgba(255,255,255,.16);border-radius:18px;
+padding:13px 15px;font-size:.92rem;font-weight:600;line-height:1.5;
+transform:translateZ(0);touch-action:manipulation;
+transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
+}
+.obq-choice:hover{transform:translateY(-2px) translateZ(0)}
+.obq-choice:active{transform:scale(.97) translateZ(0);transition-duration:.05s}
+.obq-choice:focus-visible{outline:2px solid #a9d7f5;outline-offset:2px}
+.obq-choice span{display:block;color:var(--muted);font-size:.78rem;font-weight:300;margin-top:3px;line-height:1.6}
+.obq-skip{
+background:none;border:0;cursor:pointer;font-family:inherit;color:var(--muted);
+font-size:.88rem;padding:8px 10px;text-decoration:underline;text-underline-offset:4px;
+touch-action:manipulation;transition:opacity .2s ease;
+}
+.obq-skip:focus-visible{outline:2px solid #a9d7f5;outline-offset:2px}
+.ck-progress{height:10px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;margin-bottom:6px}
+.ck-progress i{display:block;height:100%;border-radius:999px;background:var(--accent);transform-origin:right;transition:transform .3s cubic-bezier(.25,.1,.25,1)}
+.ck-pct{color:var(--muted);font-size:.82rem;margin-bottom:12px}
+.ck-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.ck-task{
+display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:16px;
+background:rgba(2,10,9,.28);border:1px solid rgba(255,255,255,.10);
+}
+.ck-task .ck-num{
+flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+border:1px solid rgba(255,255,255,.25);font-size:.85rem;font-weight:650;color:var(--text);
+}
+.ck-task.done .ck-num{background:var(--accent);color:var(--ink);border-color:transparent}
+.ck-task .ck-txt{flex:1;font-size:.92rem;line-height:1.6}
+.ck-task .ck-txt small{display:block;color:var(--muted);font-size:.76rem;line-height:1.6}
+.ck-task .ck-state{flex:0 0 auto;font-size:.8rem;color:var(--muted)}
+.ck-task.done .ck-state{color:var(--accent)}
+.ck-task a.ck-go{
+flex:0 0 auto;color:var(--ink);background:#fff;text-decoration:none;font-weight:650;font-size:.82rem;
+border-radius:999px;padding:8px 14px;min-height:36px;display:inline-flex;align-items:center;
+transform:translateZ(0);touch-action:manipulation;
+transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
+}
+.ck-task a.ck-go:active{transform:scale(.97) translateZ(0);transition-duration:.05s}
+.ck-task a.ck-go:focus-visible{outline:2px solid #a9d7f5;outline-offset:2px}
+.ck-task.pin{border-color:rgba(169,215,245,.45);background:rgba(169,215,245,.07)}
 </style>
 </head>
 <body>
@@ -827,6 +888,33 @@ html.anim-paused .scene-forest,html.anim-paused .decor-dot,html.anim-paused .up-
       <span class="sl-txt"><b>إعدادات المتجر</b><span>بيانات متجرك وشعاره وألوانه وروابط التواصل — أو ارفع متجرًا جاهزًا — كل إعداداتك في صفحة واحدة واضحة.</span></span>
       <span class="sl-go">فتح الإعدادات ←</span>
     </a>
+
+    <!-- ===== Setup-mode banner (Journey Phase 6): visible only in the
+         limited mfa_pending setup session ===== -->
+    <div class="setup-banner" id="setupBanner" hidden>
+      <span aria-hidden="true">🔓</span>
+      <div><b>أنت في وضع الإعداد.</b> تتصفّح لوحتك وقائمة إعدادك بحرية، لكن <b>نشر المتجر وربط Stripe وقبض الأموال مقفلة</b> حتى تُكمل التحقق بخطوتين (MFA) — أكمله من مهمة «أمّن حسابك» في أعلى القائمة.</div>
+    </div>
+
+    <!-- ===== Onboarding questions (Journey Phase 2): shown ONCE after the
+         first successful sign-in; every question skippable ===== -->
+    <section class="obq-card" id="obqCard" hidden aria-label="أسئلة بداية سريعة">
+      <h3 id="obqTitle">ثلاثة أسئلة سريعة نخصّص بها تجربتك</h3>
+      <p class="obq-sub" id="obqStepLabel">السؤال 1 من 3 — اختياري تمامًا، ويمكنك التخطي والمتابعة للوحة مباشرة.</p>
+      <div class="obq-choices" id="obqChoices"></div>
+      <button type="button" class="obq-skip" id="obqSkip">أنا أستكشف فقط — تخطّي الأسئلة</button>
+    </section>
+
+    <!-- ===== Store setup checklist (Journey Phase 3): states derive ONLY
+         from real merchant data (merchant-analytics payload + the same
+         local settings record the settings page itself writes) ===== -->
+    <section class="checklist-card" id="checklistCard" hidden aria-label="قائمة إعداد متجرك">
+      <h3>🧭 قائمة إعداد متجرك</h3>
+      <p class="ck-sub">خطواتك نحو متجر منشور — تُعلَّم كل مهمة منجزة تلقائيًا من بيانات متجرك الحقيقية، لا يدويًا.</p>
+      <div class="ck-progress" role="progressbar" aria-label="نسبة إكمال الإعداد" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ckProgressWrap"><i id="ckProgressFill" style="transform:scaleX(0)"></i></div>
+      <div class="ck-pct" id="ckPct">جارٍ حساب نسبة الإكمال…</div>
+      <ol class="ck-list" id="ckList"></ol>
+    </section>
 
     <!-- ===== View: Overview ===== -->
     <div class="view show" data-view="overview">
@@ -1467,6 +1555,314 @@ html.anim-paused .scene-forest,html.anim-paused .decor-dot,html.anim-paused .up-
   function onVis(){ document.documentElement.classList.toggle("anim-paused", document.hidden); }
   document.addEventListener("visibilitychange", onVis);
   onVis();
+})();
+</script>
+
+<script>
+/* ===== Journey match (Phases 2, 3, 6) — independent block, runs last.
+   1) Social callback: Google now redirects HERE (dashboard). If the URL
+      hash carries a Supabase Auth access_token, exchange it at
+      merchant-social-session for the platform session (same 6 keys as
+      Phase D), clear the hash, and reload once so the gate + analytics
+      blocks run naturally with the session in place.
+   2) Setup mode (Phase 6): a flagged avilton.setup.v1 record (created on
+      index.html only AFTER the server verified the password and reported
+      MFA still pending) opens the dashboard + checklist WITHOUT any
+      refresh token. Analytics stay server-gated (no token, no data);
+      publish/Stripe checklist actions are click-blocked with a notice.
+      No server rule is changed by any of this.
+   3) Onboarding questions (Phase 2): once per merchant email.
+   4) Setup checklist (Phase 3): states from real data only. ===== */
+(function(){
+  "use strict";
+  var SESSION_KEY = "avilton.session.v1";
+  var SETUP_KEY = "avilton.setup.v1";
+  var SETTINGS_KEY = "avilton.settings.v1";
+  var TEMPLATE_KEY = "avilton.template.v1";
+  var ONBOARD_KEY = "avilton.onboarding.v1";
+  var FN_BASE = "https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
+  function $(id){ return document.getElementById(id); }
+  function parse(key, store){
+    try { var raw = (store || sessionStorage).getItem(key); return raw ? JSON.parse(raw) : null; }
+    catch(e) { return null; }
+  }
+  function loadSession(){
+    var s = parse(SESSION_KEY);
+    if(!s || !s.refresh_token) return null;
+    if(s.refresh_expires_at && Date.parse(s.refresh_expires_at) <= Date.now()) return null;
+    return s;
+  }
+  function loadSetup(){
+    var s = parse(SETUP_KEY);
+    return (s && s.mfa_pending === true) ? s : null;
+  }
+
+  /* ---------- 1) Social callback ---------- */
+  var hash = window.location.hash || "";
+  if(hash.indexOf("access_token=") !== -1){
+    var token = null;
+    try { token = new URLSearchParams(hash.slice(1)).get("access_token"); } catch(e) { token = null; }
+    if(token){
+      var gate = $("sessionGate");
+      var gateText = gate ? gate.querySelector(".gate-card p") : null;
+      var gateLink = gate ? gate.querySelector(".gate-card a") : null;
+      if(gateText) gateText.textContent = "جارٍ تسجيل الدخول… لحظات وتُفتح لك لوحة تحكمك.";
+      if(gateLink) gateLink.hidden = true;
+      function b64urlJson(seg){
+        try {
+          var b64 = seg.replace(/-/g, "+").replace(/_/g, "/");
+          while(b64.length % 4) b64 += "=";
+          var bin = atob(b64);
+          var bytes = new Uint8Array(bin.length);
+          for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return JSON.parse(new TextDecoder("utf-8").decode(bytes));
+        } catch(e) { return null; }
+      }
+      var claims = null, parts = token.split(".");
+      if(parts.length === 3) claims = b64urlJson(parts[1]);
+      var email = (claims && typeof claims.email === "string") ? claims.email : null;
+      var authUserId = (claims && typeof claims.sub === "string") ? claims.sub : null;
+      fetch(FN_BASE + "merchant-social-session", {
+        method: "POST",
+        headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + ANON_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ supabase_access_token: token })
+      }).then(function(res){
+        return res.text().then(function(text){
+          var data = null;
+          try { data = text ? JSON.parse(text) : null; } catch(e) { data = null; }
+          return { status: res.status, data: data };
+        });
+      }).then(function(r){
+        if((r.status === 200 || r.status === 201) && r.data && r.data.refresh_token){
+          try {
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+              refresh_token: r.data.refresh_token,
+              refresh_expires_at: r.data.refresh_expires_at || null,
+              user_id: r.data.user_id || authUserId,
+              tenant_id: r.data.tenant_id || null,
+              email: email,
+              saved_at: new Date().toISOString()
+            }));
+          } catch(e) { /* حفظ الجلسة فشل: نعيد التحميل على أي حال ليرى البوابة */ }
+          try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch(e) {}
+          window.location.reload();
+          return;
+        }
+        if(gateText) gateText.textContent = (r.data && r.data.message_ar) ? r.data.message_ar : "تعذّر إكمال تسجيل الدخول — حاول من جديد من الصفحة الرئيسية.";
+        if(gateLink){ gateLink.hidden = false; gateLink.textContent = "العودة إلى صفحة الدخول ←"; gateLink.setAttribute("href", "index.html"); }
+        try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch(e) {}
+      }).catch(function(){
+        if(gateText) gateText.textContent = "تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول من جديد.";
+        if(gateLink){ gateLink.hidden = false; gateLink.setAttribute("href", "index.html"); }
+      });
+      return; /* أثناء التبديل لا نكمل بقية الكتلة */
+    }
+  }
+
+  var session = loadSession();
+  var setup = !session ? loadSetup() : null;
+  var email = session ? (session.email || "") : (setup ? (setup.email || "") : "");
+
+  /* ---------- 2) Setup mode: open the UI gate locally ---------- */
+  if(setup){
+    var gate2 = $("sessionGate");
+    if(gate2) gate2.hidden = true;
+    var chip = $("sessChip");
+    if(chip){ chip.textContent = "🔓 وضع الإعداد — " + (email || "تاجر جديد"); chip.classList.add("show"); }
+    var logoutBtn = $("logoutBtn");
+    if(logoutBtn){
+      logoutBtn.hidden = false;
+      logoutBtn.addEventListener("click", function(){
+        try { sessionStorage.removeItem(SETUP_KEY); } catch(e) {}
+        window.location.href = "index.html#login";
+      });
+    }
+    var banner = $("setupBanner");
+    if(banner) banner.hidden = false;
+    var anStatus = $("anStatus");
+    if(anStatus) anStatus.textContent = "وضع الإعداد: أكمل التحقق بخطوتين (MFA) لفتح بيانات متجرك الحية هنا.";
+  }
+  if(!session && !setup) return; /* البوابة القائمة تتولى الزائر بلا جلسة */
+
+  /* ---------- 3) Onboarding questions (once per merchant) ---------- */
+  var QUESTIONS = [
+    { key: "selling", title: "هل تبيع حاليًا؟", choices: [
+      { v: "new", t: "أبدأ من الصفر", s: "أول متجر لي — جهّزوا لي الأساسيات" },
+      { v: "selling", t: "أبيع حاليًا", s: "عندي منتجات أو متجر قائم وأنقل تجربتي هنا" }
+    ]},
+    { key: "sellKind", title: "ماذا ستبيع في متجرك؟", choices: [
+      { v: "digital", t: "منتجات رقمية", s: "ملفات وكورسات وكتب وبرامج — تسليم فوري" },
+      { v: "physical", t: "منتجات ملموسة", s: "منتجات تُشحن للزبون مع مخزون وتتبّع" },
+      { v: "services", t: "خدمات", s: "استشارات وحجوزات وخدمات تُسلَّم رقميًا" },
+      { v: "unsure", t: "لست متأكدًا بعد", s: "أستكشف أولًا وأقرر لاحقًا" }
+    ]},
+    { key: "buildMode", title: "كيف تفضّل بناء متجرك؟", choices: [
+      { v: "guided", t: "بناء موجّه خطوة بخطوة", s: "معالج يرافقني في كل خطوة" },
+      { v: "ai", t: "بناء تلقائي بالذكاء الاصطناعي", s: "أصف أو أرفع تصميمًا ويُبنى المتجر تلقائيًا" }
+    ]}
+  ];
+  function loadOnboardAll(){
+    var all = parse(ONBOARD_KEY, localStorage);
+    return (all && typeof all === "object") ? all : {};
+  }
+  function saveOnboard(rec){
+    if(!email) return;
+    var all = loadOnboardAll();
+    all[email] = rec;
+    try { localStorage.setItem(ONBOARD_KEY, JSON.stringify(all)); } catch(e) {}
+  }
+  var obqCard = $("obqCard");
+  var alreadyAsked = email ? !!loadOnboardAll()[email] : true;
+  if(obqCard && email && !alreadyAsked){
+    obqCard.hidden = false;
+    var answers = {}, qi = 0;
+    var choicesBox = $("obqChoices"), stepLabel = $("obqStepLabel"), qTitle = $("obqTitle");
+    function renderQ(){
+      var q = QUESTIONS[qi];
+      qTitle.textContent = q.title;
+      stepLabel.textContent = "السؤال " + (qi + 1) + " من " + QUESTIONS.length + " — اختياري تمامًا، ويمكنك التخطي والمتابعة للوحة مباشرة.";
+      while(choicesBox.firstChild) choicesBox.removeChild(choicesBox.firstChild);
+      q.choices.forEach(function(c){
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "obq-choice";
+        b.textContent = c.t;
+        var sp = document.createElement("span"); sp.textContent = c.s;
+        b.appendChild(sp);
+        b.addEventListener("click", function(){
+          answers[q.key] = c.v;
+          qi++;
+          if(qi < QUESTIONS.length) renderQ();
+          else finish(false);
+        });
+        choicesBox.appendChild(b);
+      });
+    }
+    function finish(skipped){
+      var storeType = null;
+      if(answers.sellKind === "digital" || answers.sellKind === "services") storeType = "digital";
+      if(answers.sellKind === "physical") storeType = "physical";
+      saveOnboard({
+        answers: answers, skipped: skipped === true,
+        store_type_prefill: storeType,
+        build_mode_prefill: answers.buildMode || null,
+        at: new Date().toISOString()
+      });
+      obqCard.hidden = true;
+    }
+    $("obqSkip").addEventListener("click", function(){ finish(true); });
+    renderQ();
+  }
+
+  /* ---------- 4) Setup checklist from real data ---------- */
+  var ckCard = $("checklistCard");
+  if(!ckCard) return;
+  ckCard.hidden = false;
+  var settings = parse(SETTINGS_KEY, localStorage) || {};
+  var templateRec = parse(TEMPLATE_KEY, localStorage);
+  var obRec = email ? loadOnboardAll()[email] : null;
+
+  /* حالات محلية المصدر (نفس سجلات صفحة الإعدادات نفسها — حدودها المحلية
+     موثّقة في صفحة الإعدادات: تُحفظ في هذا المتصفح حتى تخزين المتجر الخادمي) */
+  var localState = {
+    identity: settings.configured === true && !!(settings.storeName && settings.storeName.trim()),
+    design: !!(templateRec && templateRec.template),
+    subdomain: !!(settings.slug && settings.slug.trim())
+  };
+  var TASKS = [
+    { n: 0, pin: true, title: "أمّن حسابك — أكمل التحقق بخطوتين (MFA)",
+      sub: "إلزامي قبل نشر المتجر وربط Stripe وقبض الأموال. تصفّح اللوحة والقائمة لا يحتاجه.",
+      href: "index.html#login", go: "إكمال التأمين", key: "mfa" },
+    { n: 1, title: "أكّد هوية متجرك (الاسم والوصف والشعار)",
+      sub: "من صفحة الإعدادات — قسم «بيانات المتجر».", href: "settings.html", go: "فتح الإعدادات", key: "identity" },
+    { n: 2, title: "أضف أول منتج",
+      sub: "من معالج الإعداد في صفحة الإعدادات — خطوة «أول منتج».", href: "settings.html#wizard", go: "إضافة منتج", key: "product" },
+    { n: 3, title: "خصّص تصميم متجرك",
+      sub: "اختر أحد قوالب PINEA الثلاثة ولوّن متجرك من قسم «المظهر والهوية».", href: "settings.html#appearance", go: "اختيار قالب", key: "design" },
+    { n: 4, title: "اربط Stripe Connect لاستقبال المدفوعات",
+      sub: "أموالك تصل إليك مباشرة — المنصة لا تلمسها، ورسمها $6 ثابت لكل بيع.", href: "settings.html#wizard", go: "ربط Stripe", key: "stripe", mfaGate: true },
+    { n: 5, title: "أكّد نطاقك الفرعي المجاني",
+      sub: "راجع اسم نطاقك في خطوة «النطاق الفرعي» داخل معالج الإعداد.", href: "settings.html#wizard", go: "تأكيد النطاق", key: "subdomain" },
+    { n: 6, title: "انشر متجرك",
+      sub: "بعد إكمال التأمين وربط Stripe، يُنشر متجرك ويُفتح رابطه للزبائن.", href: "settings.html#wizard", go: "النشر", key: "publish", mfaGate: true }
+  ];
+  var state = { mfa: null, identity: localState.identity, product: null,
+                design: localState.design, stripe: null, subdomain: localState.subdomain, publish: null };
+  if(setup){ state.mfa = false; }
+  if(obRec && obRec.skipped !== true && obRec.answers && obRec.answers.selling === "selling"){
+    /* لا حالات تُستنتج من الإجابات وحدها — الإجابات تخصّص فقط، لا تُكمل مهام */
+  }
+
+  function renderChecklist(){
+    var list = $("ckList");
+    if(!list) return;
+    while(list.firstChild) list.removeChild(list.firstChild);
+    TASKS.forEach(function(t){
+      var done = state[t.key] === true;
+      var unknown = state[t.key] === null;
+      var li = document.createElement("li");
+      li.className = "ck-task" + (done ? " done" : "") + (t.pin ? " pin" : "");
+      var num = document.createElement("span");
+      num.className = "ck-num"; num.textContent = done ? "✓" : String(t.n);
+      var txt = document.createElement("span");
+      txt.className = "ck-txt"; txt.textContent = t.title;
+      var small = document.createElement("small");
+      small.textContent = unknown ? (t.sub + " (تُتحقق من بيانات متجرك عند توفرها)") : t.sub;
+      txt.appendChild(small);
+      var st = document.createElement("span");
+      st.className = "ck-state";
+      st.textContent = done ? "منجزة ✓" : (unknown ? "بانتظار التحقق" : "لم تُنجز بعد");
+      li.appendChild(num); li.appendChild(txt); li.appendChild(st);
+      if(!done){
+        var a = document.createElement("a");
+        a.className = "ck-go"; a.href = t.href; a.textContent = t.go;
+        if(setup && t.mfaGate){
+          a.addEventListener("click", function(ev){
+            ev.preventDefault();
+            window.alert("🔒 هذه الخطوة مقفلة في وضع الإعداد: أكمل التحقق بخطوتين (MFA) أولًا من مهمة «أمّن حسابك»، ثم عد إليها.");
+          });
+        }
+        li.appendChild(a);
+      }
+      list.appendChild(li);
+    });
+    /* النسبة من المهام الست الرئيسية فقط (مهمة التأمين مثبتة خارج النسبة) */
+    var main = ["identity", "product", "design", "stripe", "subdomain", "publish"];
+    var doneCount = main.filter(function(k){ return state[k] === true; }).length;
+    var pct = Math.round(100 * doneCount / main.length);
+    var fill = $("ckProgressFill");
+    if(fill) fill.style.transform = "scaleX(" + (pct / 100) + ")";
+    var wrap = $("ckProgressWrap");
+    if(wrap) wrap.setAttribute("aria-valuenow", String(pct));
+    var pctEl = $("ckPct");
+    if(pctEl) pctEl.textContent = "أنجزت " + doneCount + " من " + main.length + " مهام إعداد (" + pct + "%)" +
+      (state.mfa === false ? " · ⚠️ التأمين (MFA) لم يكتمل بعد — النشر والدفع مقفلان حتى إكماله." : "");
+  }
+  renderChecklist();
+
+  /* حالات خادمية حقيقية من merchant-analytics بنفس نمط كتلة التحليلات */
+  if(session){
+    fetch(FN_BASE + "merchant-analytics", {
+      method: "POST",
+      headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + session.refresh_token, "Content-Type": "application/json" },
+      body: JSON.stringify({ range: "30d" })
+    }).then(function(res){
+      return res.json().then(function(data){ return { ok: res.ok, data: data }; });
+    }).then(function(r){
+      if(!r.ok || !r.data || r.data.status !== "ok") return; /* تبقى الحالات «بانتظار التحقق» بصدق */
+      var p = r.data;
+      state.mfa = !!(p.account && p.account.mfa_enabled === true);
+      state.product = !!((p.metrics && (p.metrics.products_total > 0 || p.metrics.products_published > 0)));
+      state.stripe = !!(p.account && p.account.connect_status === "complete");
+      state.publish = !!(p.store && p.store.status === "published");
+      /* رابط مهمة النشر يصير معاينة حية فور معرفة النطاق الفرعي الحقيقي */
+      if(p.store && p.store.subdomain){
+        TASKS[6].href = "store.html?s=" + encodeURIComponent(p.store.subdomain);
+        TASKS[6].go = "معاينة متجري";
+      }
+      renderChecklist();
+    }).catch(function(){ /* بلا اتصال: لا حالات مخترعة */ });
+  }
 })();
 </script>
 </body>

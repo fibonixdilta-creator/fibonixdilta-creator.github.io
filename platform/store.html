@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متجر — Avilton</title>
+<style>
+:root{
+--petrol:#030d0c;
+--accent:#a9d7f5;
+--text:#f7fbfa;
+--muted:#a8b8b4;
+--ink:#06110f;
+--store-accent:#a9d7f5;
+--store-font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;
+--shadow-float:0 30px 80px rgba(0,0,0,.42),0 10px 28px rgba(0,0,0,.22);
+--ease:cubic-bezier(.16,1,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--store-font);background:#030d0c;color:var(--text);min-height:100vh;font-weight:300;overflow-x:hidden}
+::selection{background:var(--accent);color:var(--ink)}
+.scene{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#030d0c}
+.scene-forest{position:absolute;inset:-7%;background:url("assets/forest.webp") center 36%/cover no-repeat;will-change:transform;animation:kenBurns 62s ease-in-out infinite alternate}
+@keyframes kenBurns{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.12) translate3d(-1.1%,-.8%,0)}}
+.scene-shade{position:absolute;inset:0;background:linear-gradient(168deg,rgba(5,20,17,.55) 0%,rgba(3,13,12,.62) 46%,rgba(2,9,8,.8) 100%)}
+html.anim-paused .scene-forest{animation-play-state:paused}
+.wrap{max-width:1080px;margin:0 auto;padding:22px 16px 40px;position:relative;z-index:1}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.store-head{
+border-radius:32px;padding:clamp(26px,5vw,44px);position:relative;text-align:center;
+background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.045) 58%,rgba(169,215,245,.05));
+backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);
+border:1px solid rgba(255,255,255,.18);box-shadow:var(--shadow-float);
+animation:rise .8s var(--ease) both;
+}
+.store-logo{width:74px;height:74px;margin:0 auto 14px;border-radius:22px;object-fit:cover;display:none}
+.store-logo.show{display:block}
+.store-mark{
+width:74px;height:74px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;
+font-size:1.9rem;font-weight:650;color:var(--ink);background:var(--store-accent);
+}
+.store-mark.hide{display:none}
+.store-head h1{font-size:clamp(1.7rem,4.6vw,2.5rem);font-weight:250;line-height:1.35}
+.store-head .desc{color:rgba(238,247,244,.8);font-size:.95rem;line-height:1.95;max-width:560px;margin:10px auto 0}
+.store-head .sub-line{margin-top:12px;color:var(--muted);font-size:.8rem}
+.store-head .sub-line b{color:var(--store-accent);font-weight:600}
+.state-box{
+margin-top:18px;border-radius:26px;padding:26px;text-align:center;line-height:2;
+background:rgba(3,13,12,.55);border:1px solid rgba(255,255,255,.13);color:var(--muted);font-size:.94rem;
+}
+.state-box b{color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:18px}
+.p-card{
+border-radius:26px;overflow:hidden;position:relative;
+background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04));
+border:1px solid rgba(255,255,255,.15);box-shadow:var(--shadow-float);
+animation:rise .7s var(--ease) both;
+}
+.p-cover{height:150px;display:grid;place-items:center;font-size:2rem;font-weight:250;color:rgba(255,255,255,.85);background:linear-gradient(135deg,rgba(169,215,245,.30),rgba(3,13,12,.4))}
+.p-cover img{width:100%;height:100%;object-fit:cover}
+.p-body{padding:16px 18px 18px}
+.p-body h3{font-size:1.02rem;font-weight:600;line-height:1.55}
+.p-body p{color:var(--muted);font-size:.84rem;line-height:1.8;margin-top:6px}
+.p-meta{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.p-price{font-size:1.08rem;font-weight:650;color:#fff}
+.p-price s{color:var(--muted);font-size:.82rem;font-weight:300;margin-inline-start:7px}
+.p-type{font-size:.72rem;color:var(--ink);background:var(--store-accent);border-radius:999px;padding:4px 11px;font-weight:650}
+footer{text-align:center;color:rgba(220,235,231,.5);font-size:.78rem;line-height:1.9;margin-top:28px}
+footer a{color:var(--accent);text-decoration:none}
+@media (max-width:640px){
+.store-head{border-radius:26px}
+.scene-forest{animation-duration:70s}
+.store-head,.p-card{backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%)}
+}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+.scene-forest{animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <div class="scene-forest"></div>
+  <div class="scene-shade"></div>
+</div>
+<div class="wrap">
+  <header class="store-head">
+    <img class="store-logo" id="storeLogo" alt="شعار المتجر">
+    <div class="store-mark" id="storeMark">A</div>
+    <h1 id="storeName">جارٍ تحميل المتجر…</h1>
+    <p class="desc" id="storeDesc"></p>
+    <div class="sub-line" id="storeSub"></div>
+  </header>
+
+  <div class="state-box" id="stateBox">جارٍ جلب بيانات المتجر الحقيقية من منصة Avilton…</div>
+  <section class="grid" id="productGrid" aria-live="polite"></section>
+
+  <footer>يعمل هذا المتجر على منصة <a href="index.html">Avilton ACCC</a> · المدفوعات عبر Stripe Connect</footer>
+</div>
+
+<script>
+/* ===== Live storefront (Journey Phase 4) =====
+   يقرأ المتجر ومنتجاته المنشورة فقط عبر PostgREST بمفتاح anon العام،
+   تحت سياسات القراءة العامة في migration-002 (stores/products بحالة
+   published فقط وغير المحذوفة — أي متجر مسودة لا يظهر هنا إطلاقًا).
+   تحديد المتجر: ?s=<subdomain> أو ?subdomain=<subdomain>، أو مسار
+   /store/<subdomain> عند توفر إعادة كتابة خادمية (GitHub Pages ثابت:
+   الشكل المعتمد هو store.html?s=<subdomain>، والمسار احتياطي مستقبلي).
+   الهوية: stores.theme (JSONB) قد يحمل {color, template, font} — تُطبَّق
+   على --store-accent وخط الصفحة؛ غيابها = هوية PINEA الافتراضية.
+   لا منتجات وهمية: ما يظهر هو ما في قاعدة البيانات فقط. */
+(function(){
+  "use strict";
+  var SUPABASE_URL = "https://swboqxfqjrtpvgjlorqw.supabase.co";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
+  var FONTS = {
+    geometric: '-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif',
+    classic: 'Georgia,"Times New Roman","Noto Sans Arabic",serif',
+    rounded: '"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif'
+  };
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function resolveSubdomain(){
+    var q = new URLSearchParams(window.location.search);
+    var s = q.get("s") || q.get("subdomain");
+    if(s) return s.trim().toLowerCase();
+    var seg = window.location.pathname.split("/").filter(Boolean);
+    var i = seg.indexOf("store");
+    if(i !== -1 && seg[i + 1]) return decodeURIComponent(seg[i + 1]).toLowerCase();
+    return "";
+  }
+  function stateMsg(html){ var b = $("stateBox"); if(b){ b.innerHTML = html; b.style.display = ""; } }
+  function hideState(){ var b = $("stateBox"); if(b) b.style.display = "none"; }
+  function money(cents, currency){
+    var v = Number(cents || 0) / 100;
+    return v.toLocaleString("en-US", { style: "currency", currency: currency || "USD" });
+  }
+  function rest(path){
+    return fetch(SUPABASE_URL + "/rest/v1/" + path, {
+      headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + ANON_KEY }
+    }).then(function(res){
+      if(!res.ok) throw new Error("rest_" + res.status);
+      return res.json();
+    });
+  }
+
+  var subdomain = resolveSubdomain();
+  if(!subdomain){
+    $("storeName").textContent = "لم يُحدَّد المتجر";
+    stateMsg("<b>رابط المتجر ناقص.</b><br>افتح المتجر عبر رابطه الكامل بالشكل: <b dir=\"ltr\">store.html?s=&lt;subdomain&gt;</b> — مثال: رابط متجرك من قائمة إعداد لوحة التحكم.");
+    return;
+  }
+  document.title = subdomain + " — متجر على Avilton";
+
+  rest("stores?select=id,name,subdomain,description,logo_url,theme,store_type&subdomain=eq." + encodeURIComponent(subdomain) + "&status=eq.published&limit=1")
+    .then(function(rows){
+      if(!rows || !rows.length){
+        $("storeName").textContent = "المتجر غير متاح";
+        stateMsg("<b>هذا المتجر غير منشور بعد أو غير موجود.</b><br>واجهة المتجر تعرض المتاجر المنشورة فقط — إن كنت صاحب المتجر، أكمل خطوات النشر من قائمة إعداد لوحة تحكمك ثم عد إلى هذا الرابط.");
+        return null;
+      }
+      var store = rows[0];
+      var theme = (store.theme && typeof store.theme === "object") ? store.theme : {};
+      if(theme.color) document.documentElement.style.setProperty("--store-accent", theme.color);
+      if(theme.font && FONTS[theme.font]) document.documentElement.style.setProperty("--store-font", FONTS[theme.font]);
+      if(theme.template) document.documentElement.setAttribute("data-template", theme.template);
+      $("storeName").textContent = store.name;
+      document.title = store.name + " — Avilton";
+      $("storeDesc").textContent = store.description || "";
+      $("storeSub").innerHTML = "<b dir=\"ltr\">" + esc(store.subdomain) + ".avilton.com</b> · " + (store.store_type === "physical" ? "منتجات ملموسة" : "منتجات رقمية");
+      if(store.logo_url){
+        var img = $("storeLogo");
+        img.src = store.logo_url;
+        img.classList.add("show");
+        $("storeMark").classList.add("hide");
+      } else {
+        $("storeMark").textContent = (store.name || "A").trim().charAt(0) || "A";
+      }
+      return rest("products?select=id,title,description,price_cents,compare_at_cents,currency,product_type,cover_image_url&store_id=eq." + encodeURIComponent(store.id) + "&status=eq.published&order=created_at.asc");
+    })
+    .then(function(products){
+      if(!products) return;
+      var grid = $("productGrid");
+      if(!products.length){
+        stateMsg("<b>المتجر منشور، ولا منتجات منشورة بعد.</b><br>ستظهر منتجات هذا المتجر هنا فور نشر صاحبها لها.");
+        return;
+      }
+      hideState();
+      products.forEach(function(p, i){
+        var card = document.createElement("article");
+        card.className = "p-card";
+        card.style.animationDelay = (Math.min(i, 8) * 0.06) + "s";
+        var cover = document.createElement("div");
+        cover.className = "p-cover";
+        if(p.cover_image_url){
+          var im = document.createElement("img");
+          im.src = p.cover_image_url; im.alt = p.title || "";
+          cover.appendChild(im);
+        } else {
+          cover.textContent = (p.title || "؟").trim().charAt(0) || "؟";
+        }
+        var body = document.createElement("div");
+        body.className = "p-body";
+        var h = document.createElement("h3"); h.textContent = p.title;
+        body.appendChild(h);
+        if(p.description){
+          var d = document.createElement("p"); d.textContent = p.description;
+          body.appendChild(d);
+        }
+        var meta = document.createElement("div");
+        meta.className = "p-meta";
+        var price = document.createElement("span");
+        price.className = "p-price";
+        price.textContent = money(p.price_cents, p.currency);
+        if(p.compare_at_cents && p.compare_at_cents > p.price_cents){
+          var s = document.createElement("s");
+          s.textContent = money(p.compare_at_cents, p.currency);
+          price.appendChild(s);
+        }
+        var type = document.createElement("span");
+        type.className = "p-type";
+        type.textContent = p.product_type === "physical" ? "ملموس" : "رقمي";
+        meta.appendChild(price); meta.appendChild(type);
+        body.appendChild(meta);
+        card.appendChild(cover); card.appendChild(body);
+        grid.appendChild(card);
+      });
+    })
+    .catch(function(){
+      $("storeName").textContent = "تعذّر تحميل المتجر";
+      stateMsg("<b>تعذّر الاتصال بمنصة Avilton.</b><br>تحقق من اتصالك وحاول مجددًا بعد لحظات.");
+    });
+
+  /* إيقاف حركة المشهد عند إخفاء التبويب (قاعدة الأداء) */
+  function onVis(){ document.documentElement.classList.toggle("anim-paused", document.hidden); }
+  document.addEventListener("visibilitychange", onVis);
+  onVis();
+})();
+</script>
+</body>
+</html>

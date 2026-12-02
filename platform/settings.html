@@ -588,6 +588,33 @@ html.anim-paused .scene-forest,html.anim-paused .decor-dot,html.anim-paused .gla
 @media (max-width:640px){
 header.topbar,.wizard,.set-head,.settings-nav,.set-card,.savebar{backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%)}
 }
+/* ===== Journey match (settings): onboarding summary + PINEA template cards ===== */
+.ob-summary{
+display:none;gap:10px;align-items:flex-start;margin:0 0 16px;padding:14px 16px;border-radius:18px;
+background:rgba(169,215,245,.08);border:1px solid rgba(169,215,245,.35);
+font-size:.88rem;line-height:1.85;color:var(--text);
+}
+.ob-summary.show{display:flex}
+.ob-summary small{display:block;color:var(--muted);font-size:.78rem;line-height:1.7}
+.tmpl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:6px 0 18px}
+.tmpl-card{
+appearance:none;cursor:pointer;font-family:inherit;text-align:start;color:var(--text);
+background:rgba(2,10,9,.30);border:1px solid rgba(255,255,255,.16);border-radius:20px;
+padding:10px;transform:translateZ(0);touch-action:manipulation;
+transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
+}
+.tmpl-card:hover{transform:translateY(-2px) translateZ(0)}
+.tmpl-card:active{transform:scale(.97) translateZ(0);transition-duration:.05s}
+.tmpl-card:focus-visible{outline:2px solid #a9d7f5;outline-offset:2px}
+.tmpl-card.selected{border-color:rgba(169,215,245,.75);background:rgba(169,215,245,.10)}
+.tmpl-prev{border-radius:14px;padding:12px;min-height:86px;display:flex;flex-direction:column;gap:7px;margin-bottom:9px}
+.tmpl-prev b{font-size:.92rem}
+.tmpl-prev i{display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.35)}
+.tmpl-prev i.s{width:55%}
+.tmpl-prev .tmpl-cta{align-self:flex-start;border-radius:999px;padding:4px 12px;font-size:.7rem;font-weight:650;color:#06110f}
+.tmpl-card .tmpl-name{font-weight:650;font-size:.9rem;display:block}
+.tmpl-card .tmpl-desc{color:var(--muted);font-size:.76rem;line-height:1.6;display:block;margin-top:2px}
+.skip-stripe{margin-top:12px}
 </style>
 </head>
 <body>
@@ -691,6 +718,16 @@ header.topbar,.wizard,.set-head,.settings-nav,.set-card,.savebar{backdrop-filter
             <p class="hint">اختياري — يُعرض في صفحة متجرك لمن يفضّل الاتصال أو المراسلة الهاتفية.</p>
           </div>
         </div>
+
+  <!-- ===== Onboarding answers summary (Journey Phase 2): answers given
+       once on the dashboard are summarized here and pre-fill the wizard's
+       two questions (applied by clicking the same choice cards a merchant
+       would click — the protected wizard block is never edited). ===== -->
+  <div class="ob-summary" id="obSummary" role="status">
+    <span aria-hidden="true">🧭</span>
+    <div><b>إجاباتك من أسئلة البداية مطبّقة هنا:</b> <span id="obSummaryText"></span>
+    <small>طُبّقت على سؤالَي المعالج تلقائيًا عند ظهوره — يمكنك تغيير أي اختيار داخل المعالج نفسه في أي وقت، فهي ملخّص قابل للتعديل لا خطوات إلزامية.</small></div>
+  </div>
 
   <!-- ===== Wizard ===== -->
   <section class="wizard reveal" id="wizard"><span class="glass-edge" aria-hidden="true"></span>
@@ -820,6 +857,9 @@ header.topbar,.wizard,.set-head,.settings-nav,.set-card,.savebar{backdrop-filter
         <p class="hint">يحدّد البلد العملات ووسائل الدفع المتاحة لزبائنك ومتطلبات الامتثال الضريبي.</p>
       </div>
       <button type="button" class="btn btn-lime" id="connectStripeBtn" onclick="connectStripe()">ربط Stripe Connect</button>
+      <button type="button" class="btn btn-ghost skip-stripe" id="skipStripeBtn">تخطّي الآن — أربط Stripe لاحقًا من قائمة الإعداد</button>
+      <p class="hint">التخطي لا يُكمل الربط الحقيقي: تبقى مهمة «اربط Stripe Connect» غير منجزة في قائمة إعداد لوحتك حتى تربط حسابك فعليًا.</p>
+
       <p class="ok-note" id="stripeStatus"></p>
       <p class="hint" style="font-size:.8rem;color:var(--muted);line-height:1.8">ندعم البطاقات والمحافظ الرقمية والتحويلات، والفواتير التلقائية، والاسترداد، واشتراكات المنتجات الرقمية — مع كشف احتيال بالذكاء الاصطناعي في الوقت الفعلي. تنبيه صريح: هذه الخطوة محاكاة حاليًا — لا يوجد ربط فعلي بـ Stripe بعد؛ سيُربط حسابك بوضع اختبار Stripe (Test Mode) في خطوة لاحقة قبل استقبال أي مدفوعات حقيقية.</p>
     </div>
@@ -871,6 +911,14 @@ header.topbar,.wizard,.set-head,.settings-nav,.set-card,.savebar{backdrop-filter
           <input type="password" id="merchantPassword" autocomplete="new-password" placeholder="12 حرفًا على الأقل">
           <p class="hint">12 حرفًا على الأقل — تُخزَّن مجزّأة (Hash) في الخادم ولا تصلنا كنص صريح أبدًا.</p>
         </div>
+      </div>
+      <!-- Registered merchants (Journey Phase 5): shown instead of the
+           account-creation box when a live session already exists — the
+           protected wizard block itself is untouched; surrounding logic
+           neutralizes its final step (see journey script). -->
+      <div class="account-box" id="alreadyAccountBox" hidden>
+        <div class="ab-title">✅ عندك حساب تاجر مفعّل</div>
+        <p class="ab-sub">أنت مسجّل ومسجّل دخولك — لن نطلب منك بريدًا وكلمة مرور من جديد. زر «التالي» في هذه الخطوة يحفظ إعدادات متجرك وينقلك إلى لوحة التحكم، ونشر المتجر يتم من قائمة الإعداد بعد ربط Stripe.</p>
       </div>
     </div>
 
@@ -944,6 +992,27 @@ header.topbar,.wizard,.set-head,.settings-nav,.set-card,.savebar{backdrop-filter
               <option value="fr">Français</option>
             </select>
             <p class="hint">لغة واجهة متجرك كما يراها زبائنك.</p>
+          </div>
+          <div class="field">
+            <label>قالب متجرك — قوالب PINEA الجاهزة</label>
+            <div class="tmpl-grid" role="group" aria-label="قوالب المتجر">
+              <button type="button" class="tmpl-card" data-template="glacier" data-color="#a9d7f5" data-font="geometric">
+                <span class="tmpl-prev" style="background:linear-gradient(150deg,rgba(169,215,245,.35),rgba(3,13,12,.65))"><b>متجرك</b><i></i><i class="s"></i><span class="tmpl-cta" style="background:#a9d7f5">تسوّق الآن</span></span>
+                <span class="tmpl-name">الجليدي — Glacier</span>
+                <span class="tmpl-desc">قالب PINEA المرجعي: زجاج سائل وأزرق جليدي وخط هندسي نظيف.</span>
+              </button>
+              <button type="button" class="tmpl-card" data-template="forest" data-color="#8fd6a0" data-font="classic">
+                <span class="tmpl-prev" style="background:linear-gradient(150deg,rgba(90,160,110,.40),rgba(3,13,12,.65))"><b style="font-family:Georgia,serif">متجرك</b><i></i><i class="s"></i><span class="tmpl-cta" style="background:#8fd6a0">تسوّق الآن</span></span>
+                <span class="tmpl-name">الغابة — Forest</span>
+                <span class="tmpl-desc">أخضر صنوبري عميق وخط كلاسيكي أنيق — للمنتجات الطبيعية والحرفية.</span>
+              </button>
+              <button type="button" class="tmpl-card" data-template="midnight" data-color="#7aa8ff" data-font="rounded">
+                <span class="tmpl-prev" style="background:linear-gradient(150deg,rgba(90,120,220,.40),rgba(3,13,12,.65))"><b>متجرك</b><i></i><i class="s"></i><span class="tmpl-cta" style="background:#7aa8ff">تسوّق الآن</span></span>
+                <span class="tmpl-name">منتصف الليل — Midnight</span>
+                <span class="tmpl-desc">أزرق ليلي عميق وخط مستدير ودود — للمنتجات الرقمية والتقنية.</span>
+              </button>
+            </div>
+            <p class="hint">اختيار قالب يطبّق لونه وخطّه على متجرك فورًا (نفس حقول اللون والخط في المعالج)، ويُحفظ اختيارك في هذا المتصفح ويظهر في معاينة متجرك الحية.</p>
           </div>
           <div class="preview-mini" aria-label="معاينة مصغّرة لمتجرك">
             <div class="pm-top" id="pmTop"><b id="pmName">متجرك</b></div>
@@ -1915,5 +1984,182 @@ header.topbar,.wizard,.set-head,.settings-nav,.set-card,.savebar{backdrop-filter
 })();
 </script>
 
+
+<script>
+/* ===== Journey match (Phases 2, 4, 5) — independent settings block.
+   Works AROUND the protected wizard block (script: a5993fc9…) without
+   editing a single byte of it:
+   - Phase 2: onboarding answers (saved once on the dashboard under
+     avilton.onboarding.v1) are summarized above the wizard and applied
+     by clicking the wizard's own choice cards when it first scrolls
+     into view — exactly the clicks a merchant would make.
+   - Phase 4: the 3 PINEA template cards drive the EXISTING color/font
+     fields (themeColor input event → the settings app syncs the wizard
+     color + live preview) and persist the choice under
+     avilton.template.v1 (source of truth; the settings app's collect()
+     does not carry a template field, so a dedicated key survives its
+     saves — documented limit of the local-storage stage).
+   - Phase 5: for a merchant with a live session, the wizard's final
+     «حساب التاجر» box is hidden (markup-level, surrounding code) and
+     the final Next click is intercepted in the CAPTURE phase before
+     the wizard's own inline handler runs, so no duplicate account is
+     ever submitted; a local "settings saved" success is shown instead.
+     The Stripe step gains an explicit skip that reuses the wizard's
+     existing (honestly-labeled simulation) save path and keeps the
+     real connect task open on the dashboard checklist. ===== */
+(function(){
+  "use strict";
+  var SESSION_KEY = "avilton.session.v1";
+  var SETUP_KEY = "avilton.setup.v1";
+  var SETTINGS_KEY = "avilton.settings.v1";
+  var TEMPLATE_KEY = "avilton.template.v1";
+  var ONBOARD_KEY = "avilton.onboarding.v1";
+  function $(id){ return document.getElementById(id); }
+  function parse(key, store){
+    try { var raw = (store || sessionStorage).getItem(key); return raw ? JSON.parse(raw) : null; }
+    catch(e) { return null; }
+  }
+  function loadSession(){
+    var s = parse(SESSION_KEY);
+    if(!s || !s.refresh_token) return null;
+    if(s.refresh_expires_at && Date.parse(s.refresh_expires_at) <= Date.now()) return null;
+    return s;
+  }
+  var session = loadSession();
+  var setup = !session ? parse(SETUP_KEY) : null;
+  var email = session ? (session.email || "") : (setup ? (setup.email || "") : "");
+
+  /* ---------- Deep links from the dashboard checklist ---------- */
+  if(window.location.hash === "#appearance"){
+    var tabBtn = document.querySelector('.tab-btn[data-tab="appearance"]');
+    if(tabBtn) tabBtn.click();
+  }
+  if(window.location.hash === "#wizard"){
+    setTimeout(function(){
+      var w = $("wizard");
+      if(w) w.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 350);
+  }
+
+  /* ---------- Phase 2: summary + wizard pre-fill ---------- */
+  var all = parse(ONBOARD_KEY, localStorage) || {};
+  var rec = email ? all[email] : null;
+  if(rec && (rec.store_type_prefill || rec.build_mode_prefill)){
+    var labels = { digital: "منتجات رقمية", physical: "منتجات ملموسة", guided: "بناء موجّه خطوة بخطوة", ai: "بناء تلقائي بالذكاء الاصطناعي" };
+    var parts = [];
+    if(rec.store_type_prefill) parts.push("نوع المتجر: " + (rec.store_type_prefill === "physical" ? "ملموس" : "رقمي"));
+    if(rec.build_mode_prefill) parts.push("طريقة البناء: " + (labels[rec.build_mode_prefill] || rec.build_mode_prefill));
+    var sum = $("obSummary"), sumText = $("obSummaryText");
+    if(sum && sumText){ sumText.textContent = parts.join(" · "); sum.classList.add("show"); }
+    var applied = false;
+    function applyPrefill(){
+      if(applied) return; applied = true;
+      function clickChoice(q, v){
+        var card = document.querySelector('.choice[data-q="' + q + '"][data-v="' + v + '"]');
+        if(card && !card.classList.contains("selected")) card.click();
+      }
+      if(rec.store_type_prefill) clickChoice("storeType", rec.store_type_prefill);
+      if(rec.build_mode_prefill){
+        setTimeout(function(){ clickChoice("buildMode", rec.build_mode_prefill); }, 600);
+      }
+    }
+    var wiz = $("wizard");
+    if(wiz && "IntersectionObserver" in window){
+      var io = new IntersectionObserver(function(entries){
+        entries.forEach(function(e){ if(e.isIntersecting){ applyPrefill(); io.disconnect(); } });
+      }, { threshold: .15 });
+      io.observe(wiz);
+    } else if(wiz) { applyPrefill(); }
+  }
+
+  /* ---------- Phase 4: PINEA template cards ---------- */
+  var FONT_LABELS = { geometric: "هندسي نظيف", classic: "كلاسيكي أنيق", rounded: "مستدير ودود" };
+  function markSelected(name){
+    document.querySelectorAll(".tmpl-card").forEach(function(c){
+      c.classList.toggle("selected", c.getAttribute("data-template") === name);
+    });
+  }
+  var savedTemplate = parse(TEMPLATE_KEY, localStorage);
+  if(savedTemplate && savedTemplate.template) markSelected(savedTemplate.template);
+  document.querySelectorAll(".tmpl-card").forEach(function(card){
+    card.addEventListener("click", function(){
+      var name = card.getAttribute("data-template");
+      var color = card.getAttribute("data-color");
+      var font = card.getAttribute("data-font");
+      var tc = $("themeColor");
+      if(tc){ tc.value = color; tc.dispatchEvent(new Event("input", { bubbles: true })); }
+      var sf = $("storeFont");
+      if(sf) sf.value = font;
+      try {
+        localStorage.setItem(TEMPLATE_KEY, JSON.stringify({
+          template: name, color: color, font: font, saved_at: new Date().toISOString()
+        }));
+      } catch(e) {}
+      markSelected(name);
+    });
+  });
+
+  /* ---------- Phase 5a: Stripe step skip ---------- */
+  var skipBtn = $("skipStripeBtn");
+  if(skipBtn) skipBtn.addEventListener("click", function(){
+    var payEmail = $("payEmail");
+    if(payEmail && !payEmail.value && email) payEmail.value = email;
+    if(typeof window.connectStripe === "function") window.connectStripe();
+    setTimeout(function(){
+      var st = $("stripeStatus");
+      if(st && st.textContent){
+        st.textContent += " — تنبيه التخطي: هذا حفظٌ للخطوة داخل المعالج فقط؛ الربط الحقيقي بـ Stripe يبقى مهمة مفتوحة في قائمة إعداد لوحتك حتى يكتمل فعليًا.";
+      }
+      skipBtn.textContent = "تم التخطي ✓ — يمكنك المتابعة بـ «التالي»";
+    }, 1200);
+  });
+
+  /* ---------- Phase 5b: registered merchant — wizard is a task, not a gate ---------- */
+  if(session){
+    var panel6 = document.querySelector('[data-panel="6"]');
+    var accountBox = panel6 ? panel6.querySelector(".account-box:not(#alreadyAccountBox)") : null;
+    var alreadyBox = $("alreadyAccountBox");
+    if(accountBox) accountBox.hidden = true;
+    if(alreadyBox) alreadyBox.hidden = false;
+    var successShown = false;
+    document.addEventListener("click", function(ev){
+      var t = ev.target;
+      if(!t || t.id !== "nextBtn") return;
+      if(successShown){
+        ev.preventDefault(); ev.stopPropagation();
+        window.location.href = "dashboard.html";
+        return;
+      }
+      var p6 = document.querySelector('[data-panel="6"]');
+      if(!p6 || !p6.classList.contains("show")) return;
+      /* Capture phase: stop the wizard's inline go(1) BEFORE it validates
+         the (now hidden) account fields or submits a duplicate onboard. */
+      ev.preventDefault(); ev.stopPropagation();
+      successShown = true;
+      document.querySelectorAll(".panel").forEach(function(p){ p.classList.remove("show"); });
+      var p7 = document.querySelector('[data-panel="7"]');
+      if(p7){
+        p7.classList.add("show");
+        var h3 = p7.querySelector("h3");
+        if(h3) h3.textContent = "تم حفظ إعدادات متجرك بنجاح ✓";
+        var fe = $("finalEmail"); if(fe) fe.textContent = email || "—";
+        var slugVal = ($("slug") && $("slug").value.trim()) || "";
+        var fs = $("finalSlug"); if(fs) fs.textContent = slugVal ? (slugVal + ".avilton.com") : "—";
+        p7.querySelectorAll("p").forEach(function(p){
+          if(p.textContent.indexOf("إلزامية") !== -1){
+            p.innerHTML = "حسابك موجود ومفعّل مسبقًا (MFA مكتمل) — ما حُفظ الآن هو إعدادات متجرك في هذا المتصفح. <b>النشر الفعلي</b> وربط Stripe يُستكملان من <a href=\"dashboard.html\">قائمة إعداد لوحة التحكم</a>، ومتجرك يبقى مسودة حتى تنشره من هناك.";
+          }
+        });
+      }
+      var fill = $("progressFill"); if(fill) fill.style.transform = "scaleX(1)";
+      var pct = $("progressPct"); if(pct) pct.textContent = "100%";
+      var lbl = $("progressLabel"); if(lbl) lbl.textContent = "اكتمل الحفظ";
+      t.textContent = "الذهاب إلى لوحة التحكم";
+      var wiz2 = $("wizard");
+      if(wiz2) wiz2.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, true);
+  }
+})();
+</script>
 </body>
 </html>

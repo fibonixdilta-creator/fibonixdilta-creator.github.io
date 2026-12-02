@@ -199,6 +199,17 @@ html{scroll-behavior:auto}
 @media (max-width:640px){
 header.topbar,.entry{backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%)}
 }
+/* ===== Journey match: signup switch + setup-mode box (Phases 1 & 6) ===== */
+.signup-switch{text-align:center}
+#signupBox{margin-top:14px}
+#signupBox[hidden]{display:none}
+.setup-box{
+margin-top:14px;text-align:start;background:rgba(169,215,245,.08);
+border:1px solid rgba(169,215,245,.35);border-radius:20px;padding:16px 18px;
+}
+.setup-box[hidden]{display:none}
+.setup-box p{color:var(--muted);font-size:.88rem;line-height:1.85;margin-bottom:12px}
+.setup-box p b{color:var(--text)}
 </style>
 </head>
 <body>
@@ -304,7 +315,61 @@ header.topbar,.entry{backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-
       </div>
     </div>
   </section>
+
+  <!-- ===== New-merchant sign-up (Journey Phase 1) — independent block beside
+       the protected Phase D login block: a brand-new visitor creates an
+       account from THIS first screen via merchant-onboard with documented
+       defaults (store_type "digital", build_mode "guided", store/tenant
+       name from the field or the email prefix, subdomain derived exactly
+       like merchant-social-session: slugified email prefix + 4-char
+       suffix). The account is created pending_mfa; the merchant is then
+       guided into the existing Phase D login → MFA enrollment path. ===== -->
+  <div class="signup-switch">
+    <button class="classic-toggle" id="signupToggle" type="button" aria-expanded="false" aria-controls="signupBox">ليس عندك حساب؟ أنشئ حساب تاجر جديد</button>
+  </div>
+  <section class="login" id="signupBox" hidden>
+    <div class="q-title">إنشاء حساب تاجر جديد</div>
+    <p class="q-sub">حسابك ومتجرك (مسودة) يُنشآن فورًا من هذه الشاشة — بلا حاجة لأي صفحة أخرى. نوع المتجر الافتراضي «رقمي» ويمكنك تغييره لاحقًا من الإعدادات، ويُشتق نطاقك الفرعي المجاني من بريدك تلقائيًا. بعد الإنشاء تُكمل تفعيل حسابك بالتحقق بخطوتين (MFA) من نموذج الدخول أعلاه.</p>
+    <p class="err-note" id="signupError" role="alert"></p>
+    <p class="ok-note" id="signupOk" role="status"></p>
+    <div id="signupForm">
+      <div class="field">
+        <label for="suEmail">البريد الإلكتروني</label>
+        <input type="email" id="suEmail" autocomplete="email" placeholder="you@store.com">
+        <p class="hint">هذا بريد تسجيل دخولك إلى لوحة تحكم متجرك — يجب أن يكون فريدًا على المنصة كلها.</p>
+      </div>
+      <div class="field">
+        <label for="suPassword">كلمة المرور</label>
+        <input type="password" id="suPassword" autocomplete="new-password" placeholder="12 حرفًا على الأقل">
+        <p class="hint">12 حرفًا على الأقل — تُخزَّن مجزّأة (Hash) في الخادم ولا تصلنا كنص صريح أبدًا.</p>
+      </div>
+      <div class="field">
+        <label for="suStoreName">اسم متجرك (اختياري الآن)</label>
+        <input type="text" id="suStoreName" autocomplete="organization" placeholder="مثال: متجر النور الرقمي">
+        <p class="hint">إن تركته فارغًا نستخدم اسمًا مؤقتًا من بريدك، وتعدّله متى شئت من الإعدادات.</p>
+      </div>
+      <div class="login-actions">
+        <button class="btn btn-lime" id="signupSubmit" type="button">إنشاء حسابي ومتجري</button>
+      </div>
     </div>
+    <div id="signupDone" hidden>
+      <p class="login-note" id="signupDoneText">تم إنشاء حسابك بنجاح ✓</p>
+      <div class="login-actions">
+        <button class="btn btn-lime" id="signupGoLogin" type="button">إكمال تفعيل الحساب بالتحقق بخطوتين ←</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Setup mode entry (Journey Phase 6) — يظهر فقط بعد نجاح كلمة
+       المرور لحساب ما زال يحتاج MFA (خطوة التسجيل أو التحقق ظاهرة).
+       الدخول هنا يفتح اللوحة وقائمة الإعداد في «وضع إعداد» محدود:
+       لا رمز جلسة يُمنح، والنشر وربط Stripe يبقيان مقفلين حتى إكمال
+       MFA — والخادم لا يغيّر أي قاعدة (التفعيل ما زال يتطلب MFA). ===== -->
+  <div class="setup-box" id="setupModeBox" hidden>
+    <p>🔓 <b>كلمة المرور صحيحة.</b> يمكنك الدخول الآن في <b>وضع الإعداد</b>: تتصفّح لوحة التحكم وقائمة إعداد متجرك وتجهّز كل شيء، على أن تُكمل التحقق بخطوتين (MFA) قبل <b>نشر متجرك أو ربط Stripe أو قبض أي مبلغ</b> — التأمين يبقى مهمة مثبتة في أعلى قائمتك.</p>
+    <button class="btn btn-ghost" id="setupModeBtn" type="button">الدخول في وضع الإعداد — أكمل MFA لاحقًا</button>
+  </div>
+      </div>
   </main>
 
   <!-- ===== Stats strip: one row ===== -->
@@ -580,7 +645,7 @@ header.topbar,.entry{backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-
    classic-login expander · pause scene motion on hidden tab ===== */
 (function(){
   "use strict";
-  var GOOGLE_URL = "https://swboqxfqjrtpvgjlorqw.supabase.co/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent("https://fibonixdilta-creator.github.io/platform/settings.html");
+  var GOOGLE_URL = "https://swboqxfqjrtpvgjlorqw.supabase.co/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent("https://fibonixdilta-creator.github.io/platform/dashboard.html");
   var toastTimer = null;
   function showToast(msg){
     var t = document.getElementById("toast");
@@ -610,6 +675,147 @@ header.topbar,.entry{backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-
   function onVis(){ document.documentElement.classList.toggle("anim-paused", document.hidden); }
   document.addEventListener("visibilitychange", onVis);
   onVis();
+})();
+</script>
+
+<script>
+/* ===== Journey Phase 1 (new-visitor email sign-up) + Phase 6 (setup-mode
+   entry) — independent block. It NEVER touches the protected Phase D block:
+   sign-up calls merchant-onboard directly; setup mode only OBSERVES which
+   Phase D step is visible (password already verified by the server) and
+   writes a separate, clearly-flagged setup record — no refresh token is
+   created or faked here, and no server rule changes. ===== */
+(function(){
+  "use strict";
+  var FN_BASE = "https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/";
+  var ONBOARD_URL = FN_BASE + "merchant-onboard";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
+  var SETUP_KEY = "avilton.setup.v1";
+  function $(id){ return document.getElementById(id); }
+
+  /* ---------- Phase 1: sign-up ---------- */
+  var toggle = $("signupToggle"), box = $("signupBox");
+  if(toggle && box){
+    toggle.addEventListener("click", function(){
+      box.hidden = !box.hidden;
+      toggle.setAttribute("aria-expanded", box.hidden ? "false" : "true");
+      if(!box.hidden){ var e = $("suEmail"); if(e) e.focus(); }
+    });
+  }
+  function suError(msg){
+    var b = $("signupError"); if(!b) return;
+    b.textContent = msg || ""; b.classList.toggle("show", !!msg);
+  }
+  function suOk(msg){
+    var b = $("signupOk"); if(!b) return;
+    b.textContent = msg || ""; b.classList.toggle("show", !!msg);
+  }
+  /* اشتقاق قاعدة النطاق الفرعي — نفس خوارزمية merchant-social-session حرفيًا */
+  function slugBaseFromEmail(email){
+    var prefix = (email.split("@")[0] || "");
+    var base = prefix.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "");
+    if(base.length < 3) base = (base + "-store").replace(/^-+/, "");
+    if(base.length < 3) base = "store";
+    return base.slice(0, 58).replace(/-+$/g, "") || "store";
+  }
+  function randomSuffix(){
+    var alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+    var bytes = new Uint8Array(4);
+    if(window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for(var i = 0; i < 4; i++) bytes[i] = Math.floor(Math.random() * 256);
+    var out = "";
+    for(var j = 0; j < 4; j++) out += alphabet[bytes[j] % alphabet.length];
+    return out;
+  }
+  var suBusy = false;
+  var submitBtn = $("signupSubmit");
+  if(submitBtn) submitBtn.addEventListener("click", function(){
+    if(suBusy) return;
+    suError(""); suOk("");
+    var email = $("suEmail").value.trim().toLowerCase();
+    var password = $("suPassword").value;
+    var storeName = $("suStoreName").value.trim();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ suError("أدخل بريدًا إلكترونيًا صالحًا."); return; }
+    if(password.length < 12){ suError("كلمة المرور قصيرة — 12 حرفًا على الأقل."); return; }
+    if(!storeName) storeName = email.split("@")[0];
+    if(storeName.length < 2){ suError("اسم المتجر قصير جدًا — أضف حرفًا واحدًا على الأقل."); return; }
+    var body = {
+      email: email,
+      password: password,
+      tenant_name: storeName,
+      store_name: storeName,
+      store_type: "digital",
+      build_mode: "guided",
+      subdomain: slugBaseFromEmail(email) + "-" + randomSuffix()
+    };
+    suBusy = true;
+    submitBtn.disabled = true; submitBtn.classList.add("is-loading");
+    fetch(ONBOARD_URL, {
+      method: "POST",
+      headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function(res){
+      return res.text().then(function(text){
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch(e) { data = null; }
+        return { status: res.status, data: data };
+      });
+    }).then(function(r){
+      suBusy = false;
+      submitBtn.disabled = false; submitBtn.classList.remove("is-loading");
+      if(r.status === 201 && r.data){
+        $("signupForm").hidden = true;
+        $("signupDone").hidden = false;
+        $("signupDoneText").textContent = "تم إنشاء حسابك ومتجرك (مسودة) بنجاح ✓ — بريدك: " + email +
+          " · نطاقك الفرعي المحجوز: " + (r.data.subdomain || body.subdomain) + ".avilton.com" +
+          " · بقيت خطوة التفعيل: التحقق بخطوتين (MFA) من نموذج الدخول.";
+        suOk(r.data.message_ar || "تم إنشاء حساب التاجر.");
+        return;
+      }
+      suError((r.data && r.data.message_ar) ? r.data.message_ar : "حدث خطأ غير متوقع — حاول مجددًا.");
+    }).catch(function(){
+      suBusy = false;
+      submitBtn.disabled = false; submitBtn.classList.remove("is-loading");
+      suError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
+    });
+  });
+  var goLogin = $("signupGoLogin");
+  if(goLogin) goLogin.addEventListener("click", function(){
+    /* نوجّهه إلى نموذج الدخول الكلاسيكي: نملأ البريد فقط — كلمة المرور لا
+       تُحفظ ولا تُنقل، يعيد كتابتها بنفسه ثم يصله مسار MFA القائم كما هو. */
+    var em = $("suEmail").value.trim().toLowerCase();
+    var loginEmail = $("loginEmail"), loginPw = $("loginPassword");
+    if(loginEmail && em) loginEmail.value = em;
+    if(box) box.hidden = true;
+    if(toggle) toggle.setAttribute("aria-expanded", "false");
+    var loginSec = $("login");
+    if(loginSec) loginSec.scrollIntoView({ behavior: "smooth", block: "start" });
+    if(loginPw) loginPw.focus();
+  });
+
+  /* ---------- Phase 6: setup-mode entry (observer only) ---------- */
+  var setupBox = $("setupModeBox");
+  var enrollStep = $("loginStepEnroll"), totpStep = $("loginStepTotp");
+  function refreshSetupBox(){
+    if(!setupBox) return;
+    var mfaPending = (enrollStep && !enrollStep.hidden) || (totpStep && !totpStep.hidden);
+    setupBox.hidden = !mfaPending;
+  }
+  if(setupBox && (enrollStep || totpStep) && window.MutationObserver){
+    var mo = new MutationObserver(refreshSetupBox);
+    [enrollStep, totpStep].forEach(function(n){ if(n) mo.observe(n, { attributes: true, attributeFilter: ["hidden"] }); });
+    refreshSetupBox();
+  }
+  var setupBtn = $("setupModeBtn");
+  if(setupBtn) setupBtn.addEventListener("click", function(){
+    var email = ($("loginEmail") && $("loginEmail").value.trim().toLowerCase()) || "";
+    try {
+      sessionStorage.setItem(SETUP_KEY, JSON.stringify({
+        email: email, mfa_pending: true, saved_at: new Date().toISOString()
+      }));
+    } catch(e) { /* تخزين غير متاح: نبقى في صفحة الدخول */ return; }
+    window.location.href = "dashboard.html";
+  });
 })();
 </script>
 </body>
