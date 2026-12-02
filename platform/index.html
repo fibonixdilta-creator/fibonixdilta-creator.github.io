@@ -36,7 +36,7 @@ background:#030d0c;color:var(--text);min-height:100vh;overflow-x:hidden;font-wei
 position:absolute;inset:-7%;
 background:url("assets/forest-light.webp") center 36%/cover no-repeat;
 will-change:transform;
-animation:kenBurns 55s ease-in-out infinite alternate;
+animation:kenBurns 60s ease-in-out infinite alternate;
 }
 @keyframes kenBurns{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.1) translate3d(-1%,-.7%,0)}}
 .scene-shade{
@@ -172,6 +172,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
 .stat b{display:block;font-size:1.04rem;font-weight:600;color:#fff;line-height:1.3}
 .stat span{font-size:.64rem;color:var(--muted);line-height:1.5;display:block;margin-top:2px}
 footer{text-align:center;color:rgba(220,235,231,.52);font-size:.8rem;line-height:1.9}
+footer a{color:var(--accent);text-decoration:none}
 .toast{
 position:fixed;bottom:22px;right:50%;transform:translate(50%,96px);z-index:90;
 background:rgba(2,10,9,.92);border:1px solid rgba(255,255,255,.18);color:var(--text);
@@ -184,7 +185,7 @@ transition:transform .45s var(--ease);max-width:92vw;text-align:center;line-heig
 header.topbar{border-radius:20px;padding:8px 12px}
 .entry{border-radius:28px;padding:24px 18px}
 .entry h1{font-size:1.78rem}
-.social-btn{min-height:56px;font-size:1.02rem}
+.social-btn{min-height:58px;font-size:1.02rem}
 .stat b{font-size:.95rem}
 .stat span{font-size:.58rem}
 footer{font-size:.74rem}
@@ -380,7 +381,7 @@ border:1px solid rgba(169,215,245,.35);border-radius:20px;padding:16px 18px;
     <div class="stat"><b dir="ltr">+135</b><span>عملة مدعومة للدفع</span></div>
   </div>
 
-  <footer>Avilton ACCC — منصة المتاجر متعددة المستأجرين · Stripe Connect · أمان بمستوى البنوك</footer>
+  <footer>Avilton ACCC — منصة المتاجر متعددة المستأجرين · Stripe Connect · أمان بمستوى البنوك · <a href="privacy.html">سياسة الخصوصية</a></footer>
 </div>
 
 <div class="toast" id="toast" role="status"></div>

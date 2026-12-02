@@ -298,6 +298,7 @@ backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(20px) sat
 .toast::before{content:"✓";color:var(--accent);font-weight:800;margin-left:9px}
 .toast.show{transform:translate(50%,0)}
 footer{margin-top:32px;text-align:center;color:rgba(220,235,231,.52);font-size:.84rem;line-height:2}
+footer a{color:var(--accent);text-decoration:none}
 header.topbar::before,.feature::before,.wizard::before{
 content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
 box-shadow:var(--shadow-float-lg);opacity:.5;transform:scale(.995);
@@ -697,7 +698,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
           <div class="field">
             <label>شعار المتجر (اللوجو)</label>
             <div class="logo-row">
-              <div class="logo-preview" aria-hidden="true"><span id="logoPlaceholder">🏪</span><img id="logoImg" alt="معاينة شعار المتجر" hidden></div>
+              <div class="logo-preview" aria-hidden="true"><span id="logoPlaceholder">🏪</span><img id="logoImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="معاينة شعار المتجر" hidden></div>
               <div>
                 <label class="btn btn-ghost" for="logoFile" style="display:inline-block;cursor:pointer">اختيار صورة الشعار</label>
                 <input type="file" id="logoFile" accept="image/*" hidden>
@@ -1068,7 +1069,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
 
   <footer>
     Avilton ACCC — منصة المتاجر متعددة المستأجرين · نموذج أول Prototype<br>
-    أمان بمستوى البنوك · Stripe Connect · رفع مجزّأ حتى 10GB+
+    أمان بمستوى البنوك · Stripe Connect · رفع مجزّأ حتى 10GB+ · <a href="privacy.html">سياسة الخصوصية</a>
   </footer>
 </div>
 
@@ -1216,6 +1217,96 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
   var TOTAL = 7; // panels 0..6 are steps; 7 = success
   var state = { step:0, storeType:null, buildMode:null, stripeConnected:false, onboarding:false, merchant:null };
 
+  /* F2: نص الزر الأخير مشروط بحالة الدخول — نفس فحص الجلسة في Phase 5b
+     (جلسة صالحة برمز تحديث غير منتهٍ = مسجّل دخول). */
+  function isLoggedIn(){
+    try {
+      var raw = sessionStorage.getItem("avilton.session.v1");
+      if(!raw) return false;
+      var s = JSON.parse(raw);
+      if(!s || !s.refresh_token) return false;
+      if(s.refresh_expires_at && Date.parse(s.refresh_expires_at) <= Date.now()) return false;
+      return true;
+    } catch(e) { return false; }
+  }
+  function finalBtnLabel(){
+    return isLoggedIn() ? "💾 حفظ إعدادات متجري" : "🚀 أنشئ الحساب والمتجر";
+  }
+
+  /* D5: مالك مسودة المعالج — tenant_id أو بريد الجلسة/وضع الإعداد،
+     يُحفظ مع المسودة ويُتحقق منه عند الاستعادة حتى لا يتسرب
+     بريد/اسم/نطاق تاجر سابق لتاجر جديد على نفس المتصفح. */
+  function wizardOwner(){
+    try {
+      var raw = sessionStorage.getItem("avilton.session.v1");
+      if(raw){
+        var s = JSON.parse(raw);
+        if(s && (s.tenant_id || s.email)) return s.tenant_id || s.email;
+      }
+      var rawSetup = sessionStorage.getItem("avilton.setup.v1");
+      if(rawSetup){
+        var su = JSON.parse(rawSetup);
+        if(su && su.email) return su.email;
+      }
+    } catch(e) {}
+    return "";
+  }
+  var WIZARD_OWNER = wizardOwner();
+
+  /* F3: حفظ تقدّم المعالج وإجاباته في localStorage واستعادتها عند التحميل.
+     تُحفظ الخطوة والاختيارات وحقول نصية غير حساسة فقط — كلمة المرور لا تُحفظ أبدًا. */
+  var WIZARD_KEY = "avilton.wizard.v1";
+  var WIZARD_FIELDS = ["storeName","storeDesc","productName","productPrice","slug","merchantEmail","payEmail"];
+  function saveWizard(){
+    if(state.step > 6) return; /* خطوة النجاح لا تُحفظ — تُمسح عند الاكتمال */
+    try {
+      var data = { step: state.step, storeType: state.storeType, buildMode: state.buildMode,
+                   stripeConnected: state.stripeConnected, owner: WIZARD_OWNER || null, fields: {} };
+      WIZARD_FIELDS.forEach(function(id){
+        var n = document.getElementById(id);
+        if(n) data.fields[id] = n.value;
+      });
+      localStorage.setItem(WIZARD_KEY, JSON.stringify(data));
+    } catch(e) { /* تخزين غير متاح: يبقى المعالج يعمل بلا حفظ */ }
+  }
+  function clearWizard(){
+    try { localStorage.removeItem(WIZARD_KEY); } catch(e) {}
+  }
+  function applyWizardFields(data){
+    if(!data || !data.fields) return;
+    WIZARD_FIELDS.forEach(function(id){
+      var n = document.getElementById(id);
+      if(n && !n.value && data.fields[id]) n.value = data.fields[id];
+    });
+  }
+  function restoreWizard(){
+    var data = null;
+    try {
+      var raw = localStorage.getItem(WIZARD_KEY);
+      data = raw ? JSON.parse(raw) : null;
+    } catch(e) { data = null; }
+    if(!data) return;
+    /* D5: مسودة مالكها ≠ تاجر الجلسة الحالية، أو مسودة قديمة بلا مالك
+       مع وجود جلسة، تُتجاهل كاملة (خطوة وحقولًا) ولا تُستعاد. */
+    if(WIZARD_OWNER && data.owner !== WIZARD_OWNER) return;
+    if(typeof data.step === "number" && data.step >= 0 && data.step <= 6) state.step = data.step;
+    if(data.storeType === "digital" || data.storeType === "physical") state.storeType = data.storeType;
+    if(data.buildMode === "guided" || data.buildMode === "ai") state.buildMode = data.buildMode;
+    if(data.stripeConnected === true) state.stripeConnected = true;
+    applyWizardFields(data);
+    ["storeType","buildMode"].forEach(function(q){
+      var v = state[q];
+      if(!v) return;
+      document.querySelectorAll('.choice[data-q="'+q+'"]').forEach(function(c){
+        c.classList.toggle("selected", c.getAttribute("data-v") === v);
+      });
+    });
+    /* كتلة الإعدادات تملأ الحقول من avilton.settings.v1 بعد هذه الكتلة؛
+       إعادة ملء الحقول الفارغة عند اكتمال التحميل حتى لا يمحو حفظٌ فارغ مسودة المعالج */
+    window.addEventListener("load", function(){ applyWizardFields(data); });
+  }
+  restoreWizard();
+
   /* ===== Real merchant registration (Supabase Edge Function: merchant-onboard) =====
      المفتاح العام anon آمن في الواجهة بطبيعته؛ لا مفاتيح سرية هنا إطلاقًا. */
   var ONBOARD_URL = "https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/merchant-onboard";
@@ -1255,7 +1346,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       d.classList.toggle("done", i<state.step);
     });
     backBtn.style.visibility = (state.step===0 || state.step===7) ? "hidden" : "visible";
-    nextBtn.textContent = state.step===6 ? "🚀 أنشئ الحساب والمتجر" : (state.step===7 ? "الذهاب إلى لوحة التحكم" : "التالي ←");
+    nextBtn.textContent = state.step===6 ? finalBtnLabel() : (state.step===7 ? "الذهاب إلى لوحة التحكم" : "التالي ←");
     if(state.step===3){
       var digital = state.storeType !== "physical";
       document.getElementById("fileField").style.display = digital ? "" : "none";
@@ -1263,6 +1354,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       document.getElementById("aiBox").style.display = state.buildMode==="ai" ? "" : "none";
     }
     if(state.step===6) buildPreview();
+    saveWizard();
   }
 
   function val(id){ var el = document.getElementById(id); return el ? el.value.trim() : ""; }
@@ -1367,11 +1459,12 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
         state.merchant = r.data;
         document.getElementById("finalEmail").textContent = body.email;
         document.getElementById("finalSlug").textContent = (r.data.subdomain || body.subdomain) + ".avilton.com";
+        clearWizard(); /* F3: اكتمل المعالج — تُمسح مسودته المحفوظة */
         state.step = 7; render();
         toast(r.data.message_ar || "تم إنشاء حساب التاجر ومتجره (مسودة).");
         document.getElementById("wizard").scrollIntoView({behavior:"smooth", block:"start"});
       } else {
-        nextBtn.textContent = "🚀 أنشئ الحساب والمتجر";
+        nextBtn.textContent = finalBtnLabel();
         var msg = (r.data && r.data.message_ar) ? r.data.message_ar
           : "حدث خطأ غير متوقع — حاول مجددًا.";
         showOnboardError(msg); // نبقى في نفس الخطوة للتصحيح
@@ -1379,7 +1472,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
     }).catch(function(){
       state.onboarding = false;
       nextBtn.disabled = false;
-      nextBtn.textContent = "🚀 أنشئ الحساب والمتجر";
+      nextBtn.textContent = finalBtnLabel();
       showOnboardError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
     });
   }
@@ -1492,6 +1585,13 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       });
     }, {threshold:.08, rootMargin:"0px 0px -40px 0px"});
     revealEls.forEach(function(el){ rio.observe(el); });
+  }
+
+  /* F3: حفظ فوري عند كل كتابة/تغيير داخل المعالج */
+  var wizEl = document.getElementById("wizard");
+  if(wizEl){
+    wizEl.addEventListener("input", function(){ saveWizard(); });
+    wizEl.addEventListener("change", function(){ saveWizard(); });
   }
 
   render();
@@ -1652,6 +1752,32 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
   var SETTINGS_KEY = "avilton.settings.v1";
   var MAX_THUMB_BYTES = 380 * 1024; // مصغّرات/شعار بهذا الحجم أو أقل تُحفظ كاملة
 
+  /* D5: مالك سجل الإعدادات — tenant_id أو بريد الجلسة/وضع الإعداد.
+     سجل مالكه ≠ التاجر الحالي، أو قديم بلا مالك مع وجود جلسة، يُتجاهل
+     ويُعامل كغائب حتى لا تظهر إعدادات تاجر سابق لتاجر جديد. */
+  function settingsOwner(){
+    try {
+      var raw = sessionStorage.getItem("avilton.session.v1");
+      if(raw){
+        var s = JSON.parse(raw);
+        if(s && (s.tenant_id || s.email)) return s.tenant_id || s.email;
+      }
+      var rawSetup = sessionStorage.getItem("avilton.setup.v1");
+      if(rawSetup){
+        var su = JSON.parse(rawSetup);
+        if(su && su.email) return su.email;
+      }
+    } catch(e) {}
+    return "";
+  }
+  var SETTINGS_OWNER = settingsOwner();
+  function ownedSettings(rec){
+    if(!rec || typeof rec !== "object") return {};
+    if(!SETTINGS_OWNER) return rec;
+    if(!rec.owner) return {};
+    return rec.owner === SETTINGS_OWNER ? rec : {};
+  }
+
   function el(id){ return document.getElementById(id); }
   function val(id){ var n = el(id); return n ? n.value.trim() : ""; }
   function setVal(id, v){ var n = el(id); if(n && v != null) n.value = v; }
@@ -1682,7 +1808,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
   function loadSettings(){
     try {
       var raw = localStorage.getItem(SETTINGS_KEY);
-      return raw ? JSON.parse(raw) : {};
+      return raw ? ownedSettings(JSON.parse(raw)) : {};
     } catch(e) { return {}; }
   }
   var settings = loadSettings();
@@ -1714,6 +1840,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
 
   function collect(){
     return {
+      owner: SETTINGS_OWNER || settings.owner || null,
       contactEmail: val("contactEmail"),
       contactPhone: val("contactPhone"),
       storeName: val("storeName"),
@@ -2029,6 +2156,16 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
   var setup = !session ? parse(SETUP_KEY) : null;
   var email = session ? (session.email || "") : (setup ? (setup.email || "") : "");
 
+  /* D5: مالك سجل القالب — نفس معرّف الجلسة؛ سجل مالكه ≠ التاجر الحالي،
+     أو قديم بلا مالك مع وجود جلسة، يُتجاهل. */
+  var TEMPLATE_OWNER = (session && session.tenant_id) || email || "";
+  function ownedTemplate(rec){
+    if(!rec || typeof rec !== "object") return null;
+    if(!TEMPLATE_OWNER) return rec;
+    if(!rec.owner) return null;
+    return rec.owner === TEMPLATE_OWNER ? rec : null;
+  }
+
   /* ---------- Deep links from the dashboard checklist ---------- */
   if(window.location.hash === "#appearance"){
     var tabBtn = document.querySelector('.tab-btn[data-tab="appearance"]');
@@ -2079,7 +2216,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       c.classList.toggle("selected", c.getAttribute("data-template") === name);
     });
   }
-  var savedTemplate = parse(TEMPLATE_KEY, localStorage);
+  var savedTemplate = ownedTemplate(parse(TEMPLATE_KEY, localStorage));
   if(savedTemplate && savedTemplate.template) markSelected(savedTemplate.template);
   document.querySelectorAll(".tmpl-card").forEach(function(card){
     card.addEventListener("click", function(){
@@ -2092,7 +2229,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       if(sf) sf.value = font;
       try {
         localStorage.setItem(TEMPLATE_KEY, JSON.stringify({
-          template: name, color: color, font: font, saved_at: new Date().toISOString()
+          template: name, color: color, font: font, owner: TEMPLATE_OWNER || null, saved_at: new Date().toISOString()
         }));
       } catch(e) {}
       markSelected(name);
@@ -2136,6 +2273,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
          the (now hidden) account fields or submits a duplicate onboard. */
       ev.preventDefault(); ev.stopPropagation();
       successShown = true;
+      try { localStorage.removeItem("avilton.wizard.v1"); } catch(e) {} /* F3: اكتمل الحفظ — تُمسح مسودة المعالج */
       document.querySelectorAll(".panel").forEach(function(p){ p.classList.remove("show"); });
       var p7 = document.querySelector('[data-panel="7"]');
       if(p7){

@@ -148,7 +148,11 @@
     setText("kpiPaidShare", "نسبة الطلبات المدفوعة " + share + "%");
     setText("kpiOrdersPaid", fmtInt(m.orders_paid));
     setText("kpiOrdersSub", "من أصل " + fmtInt(m.orders_total) + " طلبًا في الفترة");
-    setText("kpiProducts", fmtInt(m.products_published));
+    /* F10: عدد المنتجات المنشورة يُحسب فقط والمتجر منشور؛ إن عاد المتجر
+       مسودة فالمعروض 0 حتى لو بقيت صفوف منتجات منشورة في الرد — والمقام
+       «من أصل N» يبقى إجمالي المنتجات فيبقى العدّاد متسقًا (0 من N). */
+    var storeIsPublished = !!(p.store && p.store.status === "published");
+    setText("kpiProducts", fmtInt(storeIsPublished ? m.products_published : 0));
     setText("kpiProductsSub", "من أصل " + fmtInt(m.products_total) + " منتجًا في متجرك");
     var empty = el("anEmpty");
     if(empty) empty.hidden = m.orders_total !== 0;
@@ -541,6 +545,15 @@ tbody tr:hover{background:rgba(255,255,255,.035)}
 .secure-note{margin-top:13px;font-size:.78rem;color:var(--muted);line-height:1.85}
 .secure-note b{color:var(--accent);font-weight:600}
 footer{margin-top:24px;text-align:center;color:rgba(220,235,231,.5);font-size:.82rem;line-height:2}
+footer a{color:var(--accent);text-decoration:none}
+/* ===== Toast (F1: تنبيه صريح للأقسام غير المبنية — transform/opacity فقط) ===== */
+.toast{position:fixed;bottom:22px;right:50%;transform:translate(50%,96px);z-index:90;background:rgba(2,10,9,.92);border:1px solid rgba(255,255,255,.18);color:var(--text);padding:13px 22px;border-radius:999px;font-size:.9rem;box-shadow:var(--shadow-float);transition:transform .45s var(--ease),opacity .45s ease;opacity:0;pointer-events:none;max-width:92vw;text-align:center;line-height:1.7}
+.toast.show{transform:translate(50%,0);opacity:1}
+/* ===== Lock notice (D1: تنبيه قفل MFA مرئي ثابت — يُغلق يدويًا فقط؛ transform/opacity فقط) ===== */
+.lock-notice{position:fixed;bottom:22px;right:50%;transform:translate(50%,96px);z-index:96;display:flex;align-items:center;gap:12px;background:rgba(2,10,9,.95);border:1px solid rgba(169,215,245,.45);color:var(--text);padding:13px 14px 13px 22px;border-radius:18px;font-size:.9rem;box-shadow:var(--shadow-float);transition:transform .45s var(--ease),opacity .45s ease;opacity:0;pointer-events:none;max-width:92vw;text-align:right;line-height:1.7}
+.lock-notice.show{transform:translate(50%,0);opacity:1;pointer-events:auto}
+.lock-notice button{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:var(--text);font-size:.85rem;cursor:pointer;transition:transform .2s ease,opacity .2s ease}
+.lock-notice button:hover{transform:scale(1.08)}
 .topbar::before,.card::before,aside.sidebar::before{
 content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
 box-shadow:var(--shadow-float-lg);opacity:.48;transform:scale(.995);
@@ -1080,12 +1093,11 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       </section>
       <section class="card" style="margin-top:16px">
         <h3>تقييمات الزبائن — Reviews <span class="demo-badge">بيانات تجريبية</span></h3>
-        <p class="sub">أحدث التقييمات على منتجاتك المنشورة</p>
+        <p class="sub">لا تقييمات حقيقية بعد — تظهر أحدث التقييمات هنا عند وصولها من زبائنك</p>
         <table>
           <thead><tr><th>المنتج</th><th>التقييم</th><th>أحدث تعليق</th><th>الحالة</th></tr></thead>
           <tbody>
-            <tr><td><b>كورس التسويق الرقمي الكامل</b></td><td class="price">★ 4.9</td><td>محتوى ضخم ومنظّم — التحميل كان فوريًا</td><td><span class="pill ok">موثّق ✓</span></td></tr>
-            <tr><td><b>حزمة قوالب المتاجر HTML/CSS</b></td><td class="price">★ 4.7</td><td>قوالب نظيفة وسهلة التعديل</td><td><span class="pill ok">موثّق ✓</span></td></tr>
+            <tr><td><b>—</b></td><td class="price">—</td><td>لا تقييمات بعد</td><td><span class="pill">—</span></td></tr>
           </tbody>
         </table>
       </section>
@@ -1099,36 +1111,36 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
         <div class="rings">
           <div class="ring-box">
             <div class="ring">
-              <svg width="128" height="128" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="#a9d7f5" stroke-width="13" stroke-linecap="round" stroke-dasharray="235.2 326.7"/></svg>
-              <div class="rc"><div><b><span class="counter" data-target="72">0</span>%</b><span>من الهدف</span></div></div>
+              <svg width="128" height="128" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="#a9d7f5" stroke-width="13" stroke-linecap="round" stroke-dasharray="0 326.7"/></svg>
+              <div class="rc"><div><b><span class="counter" data-target="0">0</span>%</b><span>من الهدف</span></div></div>
             </div>
             <b>إيرادات الربع</b>
-            <p class="sub">$69,420 من $96,000</p>
+            <p class="sub">— من —</p>
           </div>
           <div class="ring-box">
             <div class="ring">
-              <svg width="128" height="128" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="13" stroke-linecap="round" stroke-dasharray="189.5 326.7"/></svg>
-              <div class="rc"><div><b><span class="counter" data-target="58">0</span>%</b><span>من الهدف</span></div></div>
+              <svg width="128" height="128" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="13" stroke-linecap="round" stroke-dasharray="0 326.7"/></svg>
+              <div class="rc"><div><b><span class="counter" data-target="0">0</span>%</b><span>من الهدف</span></div></div>
             </div>
             <b>زبائن نشطون شهريًا</b>
-            <p class="sub">5,800 من 10,000</p>
+            <p class="sub">— من —</p>
           </div>
           <div class="ring-box">
             <div class="ring">
-              <svg width="128" height="128" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="13" stroke-linecap="round" stroke-dasharray="274.5 326.7"/></svg>
-              <div class="rc"><div><b><span class="counter" data-target="84">0</span>%</b><span>من الهدف</span></div></div>
+              <svg width="128" height="128" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="13" stroke-linecap="round" stroke-dasharray="0 326.7"/></svg>
+              <div class="rc"><div><b><span class="counter" data-target="0">0</span>%</b><span>من الهدف</span></div></div>
             </div>
             <b>منتجات منشورة</b>
-            <p class="sub">128 من 150</p>
+            <p class="sub">— من —</p>
           </div>
         </div>
       </section>
       <section class="card" style="margin-top:16px">
         <h3>أهداف تفصيلية <span class="demo-badge">بيانات تجريبية</span></h3>
         <p class="sub">تقدّم كل هدف — الأشرطة تنمو بحركة transform فقط</p>
-        <div class="ch-row"><span class="ch-name">مبيعات رقمية</span><div class="ch-track"><div class="ch-fill lead" style="--v:.76"></div></div><b>76%</b></div>
-        <div class="ch-row"><span class="ch-name">مبيعات ملموسة</span><div class="ch-track"><div class="ch-fill" style="--v:.54"></div></div><b>54%</b></div>
-        <div class="ch-row"><span class="ch-name">أسواق جديدة</span><div class="ch-track"><div class="ch-fill" style="--v:.40"></div></div><b>40%</b></div>
+        <div class="ch-row"><span class="ch-name">مبيعات رقمية</span><div class="ch-track"><div class="ch-fill lead" style="--v:0"></div></div><b>—</b></div>
+        <div class="ch-row"><span class="ch-name">مبيعات ملموسة</span><div class="ch-track"><div class="ch-fill" style="--v:0"></div></div><b>—</b></div>
+        <div class="ch-row"><span class="ch-name">أسواق جديدة</span><div class="ch-track"><div class="ch-fill" style="--v:0"></div></div><b>—</b></div>
       </section>
     </div>
 
@@ -1142,9 +1154,12 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       </svg>
     </div>
 
-    <footer>Avilton ACCC — لوحة تحكم التاجر · نموذج أول Prototype بأسلوب PINEA — الزجاج السائل</footer>
+    <footer>Avilton ACCC — لوحة تحكم التاجر · نموذج أول Prototype بأسلوب PINEA — الزجاج السائل · <a href="privacy.html">سياسة الخصوصية</a></footer>
   </main>
 </div>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="lock-notice" id="lockNotice" role="alert"><span id="lockNoticeText"></span><button type="button" id="lockNoticeClose" aria-label="إغلاق التنبيه">✕</button></div>
 
 <script>
 (function(){
@@ -1353,13 +1368,25 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       if(el) el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block:"start" });
     }, 60);
   }
+  /* Toast صريح للأقسام غير المبنية (F1) — لا تبديل لصنف active معه */
+  var toastTimer = null;
+  function showToast(msg){
+    var t = document.getElementById("toast");
+    if(!t) return;
+    t.textContent = msg; t.classList.add("show");
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3400);
+  }
+  var NAV_AR = { orders: "الطلبات", messages: "الرسائل", payments: "المدفوعات" };
   document.querySelectorAll("[data-nav]").forEach(function(item){
     item.addEventListener("click", function(){
       var target = item.getAttribute("data-nav");
+      if(target === "settings"){ window.location.href = "settings.html"; return; }
       if(target === "products"){ jumpTo("productsCard"); return; }
       if(target === "files"){ jumpTo("uploadCard"); return; }
       if(document.querySelector('.view[data-view="' + target + '"]')){ showView(target); return; }
-      document.querySelectorAll("[data-nav]").forEach(function(n){ n.classList.toggle("active", n===item); });
+      /* قسم لم يُبنَ بعد: تنبيه صريح، ولا نتظاهر بالانتقال ولا نبدّل active */
+      showToast("قسم «" + (NAV_AR[target] || target) + "» لم يُبنَ بعد — سيُفتح مع إطلاق المتاجر.");
     });
   });
 
@@ -1758,12 +1785,25 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
   var ckCard = $("checklistCard");
   if(!ckCard) return;
   ckCard.hidden = false;
-  var settings = parse(SETTINGS_KEY, localStorage) || {};
-  var templateRec = parse(TEMPLATE_KEY, localStorage);
+  /* D5: عزل بيانات التجار — كل سجل محلي مربوط بمالكه (tenant_id أو بريد
+     الجلسة). سجل مالكه ≠ تاجر الجلسة الحالية، أو سجل قديم بلا مالك مع
+     وجود جلسة، يُتجاهل ويُعامل كغائب حتى لا يتسرب لتاجر آخر. */
+  var ownerId = (session && session.tenant_id) || email || "";
+  function owned(rec){
+    if(!rec || typeof rec !== "object") return rec;
+    if(!ownerId) return rec; /* بلا جلسة: لا مالك للمقارنة به */
+    if(!rec.owner) return null; /* قديم بلا مالك + جلسة قائمة = يُتجاهل */
+    return rec.owner === ownerId ? rec : null;
+  }
+  var settings = owned(parse(SETTINGS_KEY, localStorage)) || {};
+  var templateRec = owned(parse(TEMPLATE_KEY, localStorage));
   var obRec = email ? loadOnboardAll()[email] : null;
 
   /* حالات محلية المصدر (نفس سجلات صفحة الإعدادات نفسها — حدودها المحلية
-     موثّقة في صفحة الإعدادات: تُحفظ في هذا المتصفح حتى تخزين المتجر الخادمي) */
+     موثّقة في صفحة الإعدادات: تُحفظ في هذا المتصفح حتى تخزين المتجر الخادمي)
+     F4: النطاق الفرعي يُرقّى خادميًا من merchant-analytics عند توفر الجلسة؛
+     الهوية (الوصف/الشعار) والتصميم (القالب) بلا مصدر خادمي — مؤجلان حتى
+     تخزين إعدادات خادمي (الدالة تعيد name/subdomain/status فقط). */
   var localState = {
     identity: settings.configured === true && !!(settings.storeName && settings.storeName.trim()),
     design: !!(templateRec && templateRec.template),
@@ -1793,6 +1833,22 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
     /* لا حالات تُستنتج من الإجابات وحدها — الإجابات تخصّص فقط، لا تُكمل مهام */
   }
 
+  /* D1: تنبيه قفل MFA مرئي ثابت — window.alert كان يُبتلع في بيئة
+     المتصفح فلا يراه المستخدم ولا يترك أثرًا. يُعرض هنا إشعار داخل
+     الصفحة ويبقى حتى يغلقه المستخدم يدويًا؛ ويُربط الحارس من جديد عند
+     كل إعادة رسم للقائمة لأن renderChecklist تعيد بناء الروابط. */
+  function showLockNotice(msg){
+    var n = $("lockNotice"), tx = $("lockNoticeText");
+    if(!n || !tx) return;
+    tx.textContent = msg;
+    n.classList.add("show");
+  }
+  var lockCloseBtn = $("lockNoticeClose");
+  if(lockCloseBtn) lockCloseBtn.addEventListener("click", function(){
+    var n = $("lockNotice");
+    if(n) n.classList.remove("show");
+  });
+
   function renderChecklist(){
     var list = $("ckList");
     if(!list) return;
@@ -1811,7 +1867,9 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       txt.appendChild(small);
       var st = document.createElement("span");
       st.className = "ck-state";
-      st.textContent = done ? "منجزة ✓" : (unknown ? "بانتظار التحقق" : "لم تُنجز بعد");
+      /* D2: حالة MFA غير المعروفة بعد (جارٍ الجلب من الخادم) نص محايد
+         «جارٍ التحقق…» — لا «بانتظار التحقق» ولا «منجزة ✓» قبل وصول القيمة. */
+      st.textContent = done ? "منجزة ✓" : (unknown ? (t.key === "mfa" ? "جارٍ التحقق…" : "بانتظار التحقق") : "لم تُنجز بعد");
       li.appendChild(num); li.appendChild(txt); li.appendChild(st);
       if(!done){
         var a = document.createElement("a");
@@ -1819,7 +1877,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
         if(setup && t.mfaGate){
           a.addEventListener("click", function(ev){
             ev.preventDefault();
-            window.alert("🔒 هذه الخطوة مقفلة في وضع الإعداد: أكمل التحقق بخطوتين (MFA) أولًا من مهمة «أمّن حسابك»، ثم عد إليها.");
+            showLockNotice("🔒 هذه الخطوة مقفلة في وضع الإعداد: أكمل التحقق بخطوتين (MFA) أولًا من مهمة «أمّن حسابك»، ثم عد إليها.");
           });
         }
         li.appendChild(a);
@@ -1855,6 +1913,10 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       state.product = !!((p.metrics && (p.metrics.products_total > 0 || p.metrics.products_published > 0)));
       state.stripe = !!(p.account && p.account.connect_status === "complete");
       state.publish = !!(p.store && p.store.status === "published");
+      /* F4 (جزئي آمن): النطاق الفرعي وحده يُحسب من رد الدالة — ترقية فقط،
+         ولا يُخفض أبدًا. الهوية والتصميم مؤجلان: الدالة لا تعيد الوصف/الشعار/
+         القالب، ولا يوجد مصدر خادمي لهما بعد (يحتاجان تخزين إعدادات خادمي). */
+      if(p.store && p.store.subdomain) state.subdomain = true;
       /* رابط مهمة النشر يصير معاينة حية فور معرفة النطاق الفرعي الحقيقي */
       if(p.store && p.store.subdomain){
         TASKS[6].href = "store.html?s=" + encodeURIComponent(p.store.subdomain);
