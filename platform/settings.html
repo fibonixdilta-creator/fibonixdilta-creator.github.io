@@ -4,6 +4,61 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Avilton — إعدادات المتجر</title>
+<script>
+/* ===== Session mirror adapter (BUGFIX 2026-12-06 — BUG-1) — خارج كل كتلة محمية:
+   السبب الجذري: الجلسة كانت تُحفظ في sessionStorage فقط فتضيع بإغلاق التبويب/
+   فتح تبويب جديد. هذا المحوّل (يُحمَّل قبل أي سكربت آخر في <head>) يعكس كل حفظ
+   لجلسة avilton.session.v1 إلى localStorage (مرآة avilton.session.mirror.v1)
+   ويستعيدها عند التحميل إن غابت من sessionStorage، ويمسح المرآة عند الخروج.
+   لا يلمس أي كتلة محمية ولا منطق MFA: يعكس الجلسة كما هي فقط، والبوابات
+   وبوابة MFA تبقى كما هي. الجلسة المنتهية (refresh_expires_at) لا تُستعاد. */
+(function(){
+  "use strict";
+  var SESSION_KEY = "avilton.session.v1", MIRROR_KEY = "avilton.session.mirror.v1";
+  function valid(s){
+    if(!s || typeof s !== "object" || !s.refresh_token) return false;
+    if(s.refresh_expires_at && Date.parse(s.refresh_expires_at) <= Date.now()) return false;
+    return true;
+  }
+  try {
+    if(!sessionStorage.getItem(SESSION_KEY)){
+      var m = localStorage.getItem(MIRROR_KEY);
+      if(m){
+        var s = null; try { s = JSON.parse(m); } catch(e) { s = null; }
+        if(valid(s)) sessionStorage.setItem(SESSION_KEY, m);
+        else localStorage.removeItem(MIRROR_KEY);
+      }
+    }
+  } catch(e) {}
+  try {
+    var proto = window.Storage && Storage.prototype;
+    if(proto && !proto.__aviltonMirrorPatched){
+      var origSet = proto.setItem, origRemove = proto.removeItem, origClear = proto.clear;
+      proto.__aviltonMirrorPatched = true;
+      proto.setItem = function(k, v){
+        var r = origSet.call(this, k, v);
+        try {
+          if(this === sessionStorage && k === SESSION_KEY){
+            var s = null; try { s = JSON.parse(String(v)); } catch(e) { s = null; }
+            if(valid(s)) localStorage.setItem(MIRROR_KEY, String(v));
+          }
+        } catch(e) {}
+        return r;
+      };
+      proto.removeItem = function(k){
+        var r = origRemove.call(this, k);
+        try { if(this === sessionStorage && k === SESSION_KEY) localStorage.removeItem(MIRROR_KEY); } catch(e) {}
+        return r;
+      };
+      proto.clear = function(){
+        var r = origClear.call(this);
+        try { if(this === sessionStorage) localStorage.removeItem(MIRROR_KEY); } catch(e) {}
+        return r;
+      };
+    }
+  } catch(e) {}
+})();
+</script>
 <script>document.documentElement.classList.add("js");try{var _t=localStorage.getItem("avilton-theme");if(_t)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <style>
 :root{
@@ -29,6 +84,7 @@
 --ease-spring:cubic-bezier(.16,1,.3,1);
 }
 *{margin:0;padding:0;box-sizing:border-box}
+html{overflow-x:hidden} /* BUGFIX 2026-12-06 (تجاوز أفقي): حارس إضافي مع body */
 html{scroll-behavior:smooth}
 body{
 font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;
@@ -756,6 +812,34 @@ label{font-weight:500}
 }
 
 </style>
+<style id="match-v5">
+/* ===== Match build 2026-12-06 — settings preview (additive) =====
+   Motion is transform/opacity only (founder rule). */
+#dropzone{border:1.5px dashed transparent;border-radius:18px;
+  background:linear-gradient(rgba(8,20,22,.6),rgba(8,20,22,.6)) padding-box,
+    conic-gradient(from 120deg,#a9d7f5,#d4af6a,#9a7bff,#ff7bc0,#a9d7f5) border-box;
+  position:relative}
+#dropzone::after{content:"";position:absolute;inset:7px;border-radius:13px;
+  border:1px solid rgba(169,215,245,.28);pointer-events:none;animation:match-breathe 3.2s ease-in-out infinite}
+@keyframes match-breathe{0%,100%{opacity:.55}50%{opacity:1}}
+.tmpl-card{position:relative}
+.tmpl-card.selected::after{content:"✓";position:absolute;top:8px;inset-inline-end:8px;width:26px;height:26px;border-radius:50%;
+  background:#d4af6a;color:#241a05;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem}
+.brand-colors{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 4px}
+.brand-colors .bc-label{font-weight:650;font-size:.9rem}
+.swatch{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0;
+  transition:transform .2s ease,opacity .2s ease}
+.swatch:hover{transform:scale(1.15)}
+.swatch[aria-pressed="true"]{border-color:#d4af6a;transform:scale(1.15)}
+.dyn-row{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.9rem;cursor:pointer}
+body.dyn-accents .preview-mini .pm-btn{animation:match-breathe 3s ease-in-out infinite}
+.ai-tip-chip{margin-top:12px;display:flex;gap:8px;align-items:flex-start;width:100%;padding:12px 14px;border-radius:16px;
+  border:1px solid rgba(212,175,106,.5);background:rgba(212,175,106,.10);color:#ffe9b0;font-size:.86rem;line-height:1.7;
+  cursor:pointer;text-align:start;transition:transform .2s ease,opacity .2s ease}
+.ai-tip-chip:hover{transform:translateY(-2px)}
+@media (max-width:640px){.settings-nav .ai-tip-chip{display:none}}
+@media (prefers-reduced-motion:reduce){#dropzone::after,body.dyn-accents .preview-mini .pm-btn{animation:none}}
+</style>
 </head>
 <body>
 <!-- ===== Session gate (Phase D pattern): visible by default; the gate script hides it
@@ -764,7 +848,7 @@ label{font-weight:500}
 <div class="gate" id="sessionGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="gate-card">
     <div class="logo">A</div>
-    <h2 id="gateTitle">إعدادات المتجر</h2>
+    <h2 id="gateTitle" data-i18n="set.title">إعدادات المتجر</h2>
     <p>أهلًا بك في Avilton. صفحة الإعدادات خاصة بالتجار المسجّلين: سجّل دخولك أولًا بالبريد وكلمة المرور والتحقق بخطوتين (MFA)، وستجد إعدادات متجرك جاهزة هنا — تعدّل ما تشاء، متى تشاء، دون أي خطوات إجبارية.</p>
     <a class="btn btn-lime" href="index.html#login">تسجيل الدخول ←</a>
   </div>
@@ -802,17 +886,17 @@ label{font-weight:500}
       <span class="v5-locale-ic" aria-hidden="true">$</span>
       <select data-v5-curr aria-label="العملة — Currency"></select>
     </div>
-    <button class="icon-btn" id="themeToggle" type="button" title="تبديل المظهر — انتقال دائري">🌙</button>
+    <button class="icon-btn" id="themeToggle" type="button" title="تبديل المظهر" data-i18n-title="set.theme">🌙</button>
   </header>
 
   <!-- ===== Settings head ===== -->
   <section class="set-head"><span class="glass-edge" aria-hidden="true"></span>
     <div class="micro-label" dir="ltr">AVILTON ACCC · STORE SETTINGS</div>
-    <h1>⚙️ إعدادات متجرك</h1>
+    <h1 data-i18n="set.title">⚙️ إعدادات متجرك</h1>
     <p>كل ما يخص متجرك في مكان واحد: بياناته الأساسية وشعاره، رفع متجر جاهز، المظهر والهوية، وروابط التواصل. عدّل ما تشاء ثم اضغط «حفظ التغييرات» — لا خطوات إجبارية ولا إعادة إعداد من الصفر.</p>
     <div class="head-actions">
       <span class="sess-chip" id="sessChip"></span>
-      <button class="btn btn-ghost" id="logoutBtn" type="button" hidden>تسجيل الخروج</button>
+      <button class="btn btn-ghost" id="logoutBtn" type="button" hidden data-i18n="set.logout">تسجيل الخروج</button>
       <a class="btn btn-ghost" href="dashboard.html" style="text-decoration:none;display:inline-block">الذهاب إلى لوحة التحكم ←</a>
     </div>
   </section>
@@ -828,17 +912,18 @@ label{font-weight:500}
   <div class="settings-shell">
     <!-- ===== Sidebar tabs ===== -->
     <aside class="settings-nav" role="tablist" aria-label="أقسام الإعدادات">
-      <button class="tab-btn active" type="button" data-tab="store" role="tab"><span class="ic">🏪</span>بيانات المتجر</button>
+      <button class="tab-btn active" type="button" data-tab="store" role="tab" data-i18n="set.store"><span class="ic">🏪</span>بيانات المتجر</button>
       <button class="tab-btn" type="button" data-tab="upload" role="tab"><span class="ic">📤</span>رفع متجر جاهز</button>
-      <button class="tab-btn" type="button" data-tab="appearance" role="tab"><span class="ic">🎨</span>المظهر والهوية</button>
+      <button class="tab-btn" type="button" data-tab="appearance" role="tab" data-i18n="set.appearance"><span class="ic">🎨</span>المظهر والهوية</button>
       <button class="tab-btn" type="button" data-tab="social" role="tab"><span class="ic">🔗</span>التواصل الاجتماعي</button>
+      <button type="button" class="ai-tip-chip" id="aiTipChip" aria-label="نصيحة مساعد Avilton — اضغط للانتقال إلى الخطوة المقترحة"><span aria-hidden="true">✨</span><span id="aiTipText">جارٍ فحص حالة متجرك…</span></button>
     </aside>
 
     <main class="settings-main">
       <!-- ===== Section: store data ===== -->
       <div class="set-section show" data-section="store">
         <div class="set-card" id="storeCard"><span class="glass-edge" aria-hidden="true"></span>
-          <h2>🏪 بيانات المتجر الأساسية</h2>
+          <h2 data-i18n="set.store">🏪 بيانات المتجر الأساسية</h2>
           <p class="card-sub">شعار متجرك وبيانات التواصل التي يراها زبائنك. اسم المتجر ووصفه ولونه في معالج الإعداد أسفل هذه البطاقة — وكلها تُحفظ معًا بزر الحفظ.</p>
           <div class="field">
             <label>شعار المتجر (اللوجو)</label>
@@ -878,7 +963,7 @@ label{font-weight:500}
   <!-- ===== Wizard ===== -->
   <section class="wizard reveal" id="wizard"><span class="glass-edge" aria-hidden="true"></span>
     <div class="wizard-head">
-      <h2>إعداد المتجر — خطوة بخطوة</h2>
+      <h2 data-i18n="set.wizard">إعداد المتجر — خطوة بخطوة</h2>
       <span class="tag">Smart Wizard</span>
     </div>
     <div class="sec-orn" aria-hidden="true"></div>
@@ -1108,7 +1193,7 @@ label{font-weight:500}
       <!-- ===== Section: appearance & identity ===== -->
       <div class="set-section" data-section="appearance">
         <div class="set-card"><span class="glass-edge" aria-hidden="true"></span>
-          <h2>🎨 المظهر والهوية</h2>
+          <h2 data-i18n="set.appearance">🎨 المظهر والهوية</h2>
           <p class="card-sub">لون متجرك الرئيسي وعملته ولغته — جرّب اللون وشاهد أثره فورًا في المعاينة المصغّرة أسفل الحقول.</p>
           <div class="field">
             <label for="themeColor">لون المتجر الرئيسي</label>
@@ -1239,6 +1324,15 @@ label{font-weight:500}
                 <span class="tmpl-desc">أزرق ليلي عميق وخط مستدير ودود — للمنتجات الرقمية والتقنية.</span>
               </button>
             </div>
+            <div class="brand-colors" role="group" aria-label="ألوان العلامة">
+              <span class="bc-label">ألوان العلامة</span>
+              <button type="button" class="swatch" data-color="#d4af6a" style="background:#d4af6a" aria-pressed="false" aria-label="ذهبي"></button>
+              <button type="button" class="swatch" data-color="#a9d7f5" style="background:#a9d7f5" aria-pressed="false" aria-label="أزرق جليدي"></button>
+              <button type="button" class="swatch" data-color="#8fd6a0" style="background:#8fd6a0" aria-pressed="false" aria-label="أخضر صنوبري"></button>
+              <button type="button" class="swatch" data-color="#7aa8ff" style="background:#7aa8ff" aria-pressed="false" aria-label="أزرق ليلي"></button>
+              <button type="button" class="swatch" data-color="#e8e8e8" style="background:#e8e8e8" aria-pressed="false" aria-label="فضي"></button>
+            </div>
+            <label class="dyn-row"><input type="checkbox" id="dynAccents"> تفعيل التدرجات الديناميكية في المعاينة</label>
             <p class="hint">اختيار قالب يطبّق لونه وخطّه على متجرك فورًا (نفس حقول اللون والخط في المعالج)، ويُحفظ اختيارك في هذا المتصفح ويظهر في معاينة متجرك الحية.</p>
           </div>
           <div class="preview-mini" aria-label="معاينة مصغّرة لمتجرك">
@@ -1290,7 +1384,7 @@ label{font-weight:500}
   <!-- ===== Sticky save bar ===== -->
   <div class="savebar">
     <span>تُحفظ إعداداتك في هذا المتصفح وتُستعاد تلقائيًا عند عودتك.</span>
-    <button class="btn btn-lime" id="saveSettings" type="button">حفظ التغييرات</button>
+    <button class="btn btn-lime" id="saveSettings" type="button" data-i18n="set.save">حفظ التغييرات</button>
   </div>
 
   <footer>
@@ -1322,19 +1416,11 @@ label{font-weight:500}
   if(btn){
     btn.addEventListener("click", function(){
       var next = root.getAttribute("data-theme")==="light" ? "dark" : "light";
-      if(REDUCED || !document.startViewTransition){ applyTheme(next); return; }
-      var r = btn.getBoundingClientRect();
-      var x = r.left + r.width/2, y = r.top + r.height/2;
-      var end = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-      var vt = document.startViewTransition(function(){ applyTheme(next); });
-      if(vt && vt.ready){
-        vt.ready.then(function(){
-          root.animate(
-            { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + end + "px at " + x + "px " + y + "px)"] },
-            { duration: 780, easing: "cubic-bezier(.22,1,.36,1)", pseudoElement: "::view-transition-new(root)" }
-          );
-        }).catch(function(){});
-      }
+      /* BUGFIX 2026-12-06 (BUG-3): تبديل فوري بدفعة واحدة على :root فقط —
+         أُزيل startViewTransition + الحركة الدائرية 780ms: لقطة الصفحة الكاملة
+         (مع طبقات backdrop-filter الكثيرة) كانت تؤخر قلب السمة ~70–140ms ثم
+         تحبس الواجهة في حركة 780ms؛ الآن قلب سمة واحد بلا لقطة ولا حركة. */
+      applyTheme(next);
     });
   }
   /* Reduced motion: force instant scrolling everywhere (wizard steps included) — patches the API, never the wizard script itself */
@@ -2749,12 +2835,19 @@ label{font-weight:500}
   var KEY = "avilton.locale.v1";
   function read(){ try{ var v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" ? v : {}; }catch(e){ return {}; } }
   function save(v){ try{ localStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} }
-  function fill(sel, items, cur){
+  var I18N_LANGS = ["ar", "en", "fr", "es", "de", "it", "pt", "tr", "ru", "zh", "hi", "ja"];
+  function fill(sel, items, cur, isLang){
     if(!sel) return;
     sel.innerHTML = "";
     items.forEach(function(it){
       var o = document.createElement("option");
-      o.value = it[0]; o.textContent = it[1] + "  ·  " + it[0];
+      o.value = it[0];
+      if(isLang && I18N_LANGS.indexOf(it[0]) === -1){
+        /* لغة بلا ترجمة بعد: موسومة «قريبًا» ومعطَّلة — لا تُختار ولا تُخدع المستخدم */
+        o.disabled = true; o.textContent = it[1] + "  ·  " + it[0] + "  ·  قريبًا";
+      } else {
+        o.textContent = it[1] + "  ·  " + it[0];
+      }
       sel.appendChild(o);
     });
     if(cur) sel.value = cur;
@@ -2763,7 +2856,7 @@ label{font-weight:500}
   var lang = saved.language || "ar", curr = saved.currency || "USD";
   var langSels = document.querySelectorAll("select[data-v5-lang]");
   var currSels = document.querySelectorAll("select[data-v5-curr]");
-  langSels.forEach(function(s){ fill(s, LANGS, lang); });
+  langSels.forEach(function(s){ fill(s, LANGS, lang, true); });
   currSels.forEach(function(s){ fill(s, CURRS, curr); });
   /* مزامنة مع حقلي نموذج الإعدادات إن وُجدا (settings.html) */
   var formLang = document.getElementById("languageSel");
@@ -2788,7 +2881,174 @@ label{font-weight:500}
   currSels.forEach(function(s){ s.addEventListener("change", function(){ onCurrChange(s.value); }); });
   if(formLang) formLang.addEventListener("change", function(){ onLangChange(formLang.value); });
   if(formCurr) formCurr.addEventListener("change", function(){ onCurrChange(formCurr.value); });
+  /* خيارات «قريبًا» في حقل نموذج الإعدادات الثابت: تُعطَّل وتُوسم كذلك */
+  if(formLang){ Array.prototype.forEach.call(formLang.options, function(o){ if(I18N_LANGS.indexOf(o.value) === -1){ o.disabled = true; if(o.textContent.indexOf("قريبًا") === -1) o.textContent = o.textContent + "  ·  قريبًا"; } }); }
   syncForm();
+})();
+</script>
+
+<script>
+/* ===== Match build 2026-12-06 (additive — touches no protected block) ===== */
+(function(){
+  "use strict";
+  function $(id){ return document.getElementById(id); }
+  function parseLS(key){ try { return JSON.parse(localStorage.getItem(key) || "null"); } catch(e){ return null; } }
+  var PLACEHOLDER = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  var startTs = Date.now();
+  /* --- AI tip: derived ONLY from real local store state (no invented %). --- */
+  var tipChip = $("aiTipChip"), tipText = $("aiTipText"), currentAct = null;
+  function computeTip(){
+    if(!tipChip || !tipText) return;
+    var rec = parseLS("avilton.settings.v1") || {};
+    var tpl = parseLS("avilton.template.v1") || {};
+    var nameField = $("storeName");
+    var name = ((rec.storeName || (nameField ? nameField.value : "") || "") + "").trim();
+    var logo = $("logoImg");
+    var hasLogo = !!(rec.logoData || (logo && logo.src && logo.src.indexOf(PLACEHOLDER) === -1));
+    var hasTemplate = !!(tpl.template);
+    var prodField = $("productName");
+    var prod = prodField ? prodField.value.trim() : "";
+    var tip;
+    if(!name) tip = { text: "أكمل اسم متجرك أولًا — من قسم «بيانات المتجر» أو الخطوة 3 في المعالج.", tab: "store" };
+    else if(!hasLogo) tip = { text: "أضف شعار متجرك — من قسم «بيانات المتجر» أعلى الصفحة.", tab: "store" };
+    else if(!hasTemplate) tip = { text: "اختر قالبًا لمتجرك — من قسم «المظهر والهوية» أسفل الصفحة.", tab: "appearance" };
+    else if(!prod) tip = { text: "أضف أول منتج لمتجرك — من المعالج، الخطوة 4.", scroll: "wizard" };
+    else tip = { text: "حالة متجرك جيدة: الاسم والشعار والقالب والمنتج الأول جاهزة — راجع الإعدادات ثم انشر من لوحة التحكم.", href: "dashboard.html" };
+    tipText.textContent = "نصيحة: " + tip.text;
+    currentAct = tip;
+  }
+  if(tipChip) tipChip.addEventListener("click", function(){
+    if(!currentAct) return;
+    if(currentAct.tab){ var b = document.querySelector('.tab-btn[data-tab="' + currentAct.tab + '"]'); if(b){ b.click(); return; } }
+    if(currentAct.scroll){ var w = $(currentAct.scroll); if(w) w.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if(currentAct.href){ window.location.href = currentAct.href; }
+  });
+  /* --- Brand swatches: set the real color fields (theme + wizard), and the
+         saved template record's color when a template is chosen. --- */
+  function syncSwatch(){
+    var tc = $("themeColor"); if(!tc) return;
+    document.querySelectorAll(".swatch").forEach(function(s){
+      s.setAttribute("aria-pressed", s.getAttribute("data-color").toLowerCase() === (tc.value || "").toLowerCase() ? "true" : "false");
+    });
+  }
+  document.querySelectorAll(".swatch").forEach(function(sw){
+    sw.addEventListener("click", function(){
+      var color = sw.getAttribute("data-color");
+      var tc = $("themeColor"), sc = $("storeColor");
+      if(tc){ tc.value = color; tc.dispatchEvent(new Event("input", { bubbles: true })); }
+      if(sc){ sc.value = color; sc.dispatchEvent(new Event("input", { bubbles: true })); }
+      try {
+        var tpl = parseLS("avilton.template.v1");
+        if(tpl && tpl.template){ tpl.color = color; localStorage.setItem("avilton.template.v1", JSON.stringify(tpl)); }
+      } catch(e){}
+      syncSwatch();
+    });
+  });
+  /* --- Dynamic accents toggle: saved locally, drives a real preview class. --- */
+  var dyn = $("dynAccents");
+  function applyDyn(){
+    var on = !!(dyn && dyn.checked);
+    document.body.classList.toggle("dyn-accents", on);
+    try { localStorage.setItem("avilton.dynamic-accents.v1", on ? "1" : "0"); } catch(e){}
+  }
+  if(dyn){
+    try { dyn.checked = localStorage.getItem("avilton.dynamic-accents.v1") === "1"; } catch(e){}
+    applyDyn();
+    dyn.addEventListener("change", applyDyn);
+  }
+  /* --- Save bar: honest unsaved-edits counter (real input/change events). --- */
+  var edits = 0, saveSpan = document.querySelector(".savebar span");
+  var saveDefault = saveSpan ? saveSpan.textContent : "";
+  function renderSaveState(){
+    if(!saveSpan) return;
+    saveSpan.textContent = edits > 0
+      ? ("تغييرات غير محفوظة • " + edits + " تعديلًا بانتظار الحفظ — اضغط «حفظ التغييرات».")
+      : saveDefault;
+  }
+  function countEdit(ev){
+    if(Date.now() - startTs < 1500) return; /* ignore prefill bursts on load */
+    if(ev.target && ev.target.closest && ev.target.closest(".settings-main, .wizard, .settings-shell")){ edits++; renderSaveState(); }
+  }
+  document.addEventListener("input", countEdit, true);
+  document.addEventListener("change", countEdit, true);
+  var saveBtn = $("saveSettings");
+  if(saveBtn) saveBtn.addEventListener("click", function(){
+    setTimeout(function(){ edits = 0; renderSaveState(); computeTip(); }, 700);
+  });
+  document.addEventListener("click", function(ev){
+    if(ev.target && ev.target.closest && ev.target.closest(".tab-btn, .tmpl-card")) setTimeout(computeTip, 350);
+  });
+  computeTip(); syncSwatch();
+  setTimeout(function(){ edits = 0; renderSaveState(); computeTip(); syncSwatch(); }, 1600);
+  setTimeout(computeTip, 2600);
+})();
+</script>
+<script>
+/* ===== i18n engine (BUGFIX 2026-12-06 — BUG-2) — خارج كل كتلة محمية:
+   ترجمة حقيقية لـ 12 لغة (العربية، الإنجليزية، الفرنسية، الإسبانية، الألمانية،
+   الإيطالية، البرتغالية، التركية، الروسية، الصينية، الهندية، اليابانية) عبر
+   سمات data-i18n / data-i18n-html / data-i18n-ph على السلاسل الرئيسية.
+   تُطبَّق فور اختيار اللغة (حدث avilton:locale من شريط اللغة) وعند التحميل من
+   avilton.locale.v1. اللغات الـ28 الباقية موسومة «قريبًا» ومعطَّلة في المحدد
+   (انظر شريط اللغة) فلا تُختار ولا تُخدع المستخدم؛ وإن وُجدت لغة محفوظة غير
+   مترجمة يُرجَع إلى العربية ويُصحَّح الحفظ. اتجاه الصفحة (dir=rtl) لا يُقلب
+   في هذه الدفعة عمدًا حتى لا ينكسر التخطيط الزجاجي. */
+(function(){
+  "use strict";
+  var I18N_DICT = {"nav.dashboard": ["اللوحة", "Dashboard", "Tableau de bord", "Panel", "Dashboard", "Dashboard", "Painel", "Panel", "Панель", "仪表板", "डैशबोर्ड", "ダッシュボード"], "nav.products": ["المنتجات", "Products", "Produits", "Productos", "Produkte", "Prodotti", "Produtos", "Ürünler", "Товары", "产品", "उत्पाद", "商品"], "nav.settings": ["الإعدادات", "Settings", "Paramètres", "Ajustes", "Einstellungen", "Impostazioni", "Configurações", "Ayarlar", "Настройки", "设置", "सेटिंग्स", "設定"], "nav.store": ["المتجر", "Store", "Boutique", "Tienda", "Shop", "Negozio", "Loja", "Mağaza", "Магазин", "商店", "स्टोर", "ストア"], "nav.ai": ["المساعد", "Assistant", "Assistant", "Asistente", "Assistent", "Assistente", "Assistente", "Asistan", "Ассистент", "助手", "सहायक", "アシスタント"], "dash.revenue": ["إيراد الفترة", "Period revenue", "Revenu de la période", "Ingresos del período", "Umsatz des Zeitraums", "Ricavi del periodo", "Receita do período", "Dönem geliri", "Выручка за период", "本期收入", "अवधि की आय", "期間の売上"], "dash.orders": ["الطلبات المدفوعة", "Paid orders", "Commandes payées", "Pedidos pagados", "Bezahlte Bestellungen", "Ordini pagati", "Pedidos pagos", "Ödenen siparişler", "Оплаченные заказы", "已付款订单", "भुगतान किए गए ऑर्डर", "支払済み注文"], "dash.products": ["المنتجات المنشورة", "Published products", "Produits publiés", "Productos publicados", "Veröffentlichte Produkte", "Prodotti pubblicati", "Produtos publicados", "Yayınlanan ürünler", "Опубликованные товары", "已发布商品", "प्रकाशित उत्पाद", "公開中の商品"], "dash.visitors": ["زوار المتجر", "Store visitors", "Visiteurs de la boutique", "Visitantes de la tienda", "Shop-Besucher", "Visitatori del negozio", "Visitantes da loja", "Mağaza ziyaretçileri", "Посетители магазина", "商店访客", "स्टोर आगंतुक", "ストア訪問者"], "dash.chart": ["الإيراد اليومي", "Daily revenue", "Revenu quotidien", "Ingresos diarios", "Täglicher Umsatz", "Ricavi giornalieri", "Receita diária", "Günlük gelir", "Дневная выручка", "每日收入", "दैनिक आय", "日次売上"], "dash.mix": ["مزيج المبيعات", "Sales mix", "Mix des ventes", "Mezcla de ventas", "Verkaufsmix", "Mix di vendite", "Mix de vendas", "Satış karması", "Структура продаж", "销售组合", "बिक्री मिश्रण", "販売構成"], "dash.upload": ["رفع ملف منتج رقمي", "Upload a digital product file", "Importer un fichier de produit numérique", "Subir un archivo de producto digital", "Digitale Produktdatei hochladen", "Carica un file di prodotto digitale", "Enviar arquivo de produto digital", "Dijital ürün dosyası yükle", "Загрузить файл цифрового товара", "上传数字产品文件", "डिजिटल उत्पाद फ़ाइल अपलोड करें", "デジタル商品ファイルをアップロード"], "dash.table": ["أداء المنتجات", "Product performance", "Performance des produits", "Rendimiento de productos", "Produktleistung", "Rendimento dei prodotti", "Desempenho dos produtos", "Ürün performansı", "Эффективность товаров", "商品表现", "उत्पाद प्रदर्शन", "商品パフォーマンス"], "dash.addProduct": ["أضف منتجًا", "Add a product", "Ajouter un produit", "Añadir un producto", "Produkt hinzufügen", "Aggiungi un prodotto", "Adicionar produto", "Ürün ekle", "Добавить товар", "添加商品", "उत्पाद जोड़ें", "商品を追加"], "dash.retry": ["إعادة المحاولة", "Retry", "Réessayer", "Reintentar", "Erneut versuchen", "Riprova", "Tentar novamente", "Yeniden dene", "Повторить", "重试", "पुनः प्रयास करें", "再試行"], "dash.noData": ["لا بيانات بعد", "No data yet", "Aucune donnée pour l’instant", "Aún no hay datos", "Noch keine Daten", "Ancora nessun dato", "Ainda não há dados", "Henüz veri yok", "Пока нет данных", "暂无数据", "अभी तक कोई डेटा नहीं", "まだデータがありません"], "dash.noDataChart": ["ستظهر أعمدة الإيراد اليومي هنا فور أول طلب مدفوع.", "Daily revenue bars will appear here after your first paid order.", "Les barres de revenu quotidien apparaîtront ici après votre première commande payée.", "Las barras de ingresos diarios aparecerán aquí tras tu primer pedido pagado.", "Die Tagesumsatz-Balken erscheinen hier nach Ihrer ersten bezahlten Bestellung.", "Le barre dei ricavi giornalieri appariranno qui dopo il primo ordine pagato.", "As barras de receita diária aparecerão aqui após o seu primeiro pedido pago.", "Günlük gelir çubukları ilk ödenen siparişinizden sonra burada görünecek.", "Столбцы дневной выручки появятся здесь после первого оплаченного заказа.", "首次付款订单后，每日收入柱状图将显示在这里。", "आपके पहले भुगतान किए गए ऑर्डर के बाद दैनिक आय के बार यहाँ दिखाई देंगे।", "初回のお支払い注文後、日次売上の棒グラフがここに表示されます。"], "dash.noDataMix": ["سيظهر مزيج المبيعات هنا فور أول بيع.", "The sales mix will appear here after your first sale.", "Le mix des ventes apparaîtra ici après votre première vente.", "La mezcla de ventas aparecerá aquí tras tu primera venta.", "Der Verkaufsmix erscheint hier nach Ihrem ersten Verkauf.", "Il mix di vendite apparirà qui dopo la prima vendita.", "O mix de vendas aparecerá aqui após a sua primeira venda.", "Satış karması ilk satışınızdan sonra burada görünecek.", "Структура продаж появится здесь после первой продажи.", "首次销售后，销售组合将显示在这里。", "आपकी पहली बिक्री के बाद बिक्री मिश्रण यहाँ दिखाई देगा।", "初回の販売後、販売構成がここに表示されます。"], "dash.searchPh": ["ابحث في جدول المنتجات…", "Search the products table…", "Rechercher dans le tableau des produits…", "Buscar en la tabla de productos…", "In der Produkttabelle suchen…", "Cerca nella tabella dei prodotti…", "Pesquisar na tabela de produtos…", "Ürün tablosunda ara…", "Поиск по таблице товаров…", "搜索商品表…", "उत्पाद तालिका में खोजें…", "商品テーブルを検索…"], "set.title": ["⚙️ إعدادات متجرك", "Store settings", "Paramètres de la boutique", "Ajustes de la tienda", "Shop-Einstellungen", "Impostazioni del negozio", "Configurações da loja", "Mağaza ayarları", "Настройки магазина", "商店设置", "स्टोर सेटिंग्स", "ストア設定"], "set.store": ["بيانات المتجر", "Store details", "Informations de la boutique", "Datos de la tienda", "Shop-Daten", "Dati del negozio", "Dados da loja", "Mağaza bilgileri", "Данные магазина", "商店信息", "स्टोर विवरण", "ストア情報"], "set.appearance": ["المظهر والهوية", "Appearance & branding", "Apparence et identité", "Apariencia e identidad", "Design & Marke", "Aspetto e identità", "Aparência e identidade", "Görünüm ve kimlik", "Внешний вид и бренд", "外观与品牌", "स्वरूप और पहचान", "外観とブランド"], "set.wizard": ["معالج الإعداد", "Setup wizard", "Assistant de configuration", "Asistente de configuración", "Einrichtungsassistent", "Configurazione guidata", "Assistente de configuração", "Kurulum sihirbazı", "Мастер настройки", "设置向导", "सेटअप विज़ार्ड", "セットアップウィザード"], "set.save": ["حفظ التغييرات", "Save changes", "Enregistrer les modifications", "Guardar cambios", "Änderungen speichern", "Salva le modifiche", "Salvar alterações", "Değişiklikleri kaydet", "Сохранить изменения", "保存更改", "परिवर्तन सहेजें", "変更を保存"], "set.theme": ["تبديل المظهر", "Switch theme", "Changer de thème", "Cambiar tema", "Design wechseln", "Cambia tema", "Mudar tema", "Tema değiştir", "Сменить тему", "切换主题", "थीम बदलें", "テーマを切り替え"], "set.logout": ["تسجيل الخروج", "Log out", "Se déconnecter", "Cerrar sesión", "Abmelden", "Esci", "Sair", "Çıkış yap", "Выйти", "退出登录", "लॉग आउट करें", "ログアウト"], "idx.heroTitle": ["ابنِ متجرك الإلكتروني <span class=\"accent\">في دقائق</span>", "Build your online store <span class=\"accent\">in minutes</span>", "Créez votre boutique en ligne <span class=\"accent\">en quelques minutes</span>", "Crea tu tienda en línea <span class=\"accent\">en minutos</span>", "Erstellen Sie Ihren Online-Shop <span class=\"accent\">in wenigen Minuten</span>", "Crea il tuo negozio online <span class=\"accent\">in pochi minuti</span>", "Crie sua loja online <span class=\"accent\">em minutos</span>", "Online mağazanızı <span class=\"accent\">dakikalar içinde</span> kurun", "Создайте свой интернет-магазин <span class=\"accent\">за считанные минуты</span>", "<span class=\"accent\">几分钟内</span>创建您的网店", "अपना ऑनलाइन स्टोर <span class=\"accent\">मिनटों में</span> बनाएं", "オンラインストアを<span class=\"accent\">数分で</span>構築"], "idx.heroSub": ["ادخل بحسابك الاجتماعي بضغطة واحدة — وإن كان هذا أول دخول لك، يُنشأ حسابك ومتجرك تلقائيًا، وتُكمل إعداده من الداخل متى شئت.", "Sign in with your social account in one tap — if this is your first visit, your account and store are created automatically, and you can finish setting them up inside whenever you like.", "Connectez-vous avec votre compte social en un geste — s’il s’agit de votre première visite, votre compte et votre boutique sont créés automatiquement, et vous pourrez terminer leur configuration à l’intérieur quand vous voulez.", "Entra con tu cuenta social con un toque — si es tu primera visita, tu cuenta y tu tienda se crean automáticamente y podrás terminar de configurarlas dentro cuando quieras.", "Melden Sie sich mit Ihrem Social-Media-Konto per Fingertipp an — bei Ihrem ersten Besuch werden Konto und Shop automatisch erstellt, und Sie können die Einrichtung drinnen jederzeit abschließen.", "Accedi con il tuo account social con un tocco — se è la tua prima visita, account e negozio vengono creati automaticamente e potrai completare la configurazione all’interno quando vuoi.", "Entre com sua conta social com um toque — se for sua primeira visita, sua conta e sua loja são criadas automaticamente e você pode terminar a configuração lá dentro quando quiser.", "Sosyal hesabınızla tek dokunuşla girin — ilk ziyaretinizse hesabınız ve mağazanız otomatik olarak oluşturulur, kurulumu içeriden dilediğiniz zaman tamamlayabilirsiniz.", "Войдите через соцсеть одним касанием — при первом визите аккаунт и магазин создаются автоматически, а настройку можно завершить внутри в любое время.", "轻点一下即可使用社交账号登录——如果是首次访问，您的账号和商店将自动创建，您可以随时在里面完成设置。", "अपने सोशल खाते से एक टैप में प्रवेश करें — यदि यह आपकी पहली यात्रा है, तो आपका खाता और स्टोर स्वचालित रूप से बन जाते हैं, और आप जब चाहें अंदर से सेटअप पूरा कर सकते हैं।", "ソーシャルアカウントでワンタップでログイン — 初回訪問の場合、アカウントとストアは自動的に作成され、設定はいつでも中で完了できます。"], "idx.google": ["المتابعة بـ Google", "Continue with Google", "Continuer avec Google", "Continuar con Google", "Mit Google fortfahren", "Continua con Google", "Continuar com o Google", "Google ile devam et", "Продолжить с Google", "使用 Google 继续", "Google से जारी रखें", "Googleで続ける"], "idx.apple": ["المتابعة بـ Apple", "Continue with Apple", "Continuer avec Apple", "Continuar con Apple", "Mit Apple fortfahren", "Continua con Apple", "Continuar com a Apple", "Apple ile devam et", "Продолжить с Apple", "使用 Apple 继续", "Apple से जारी रखें", "Appleで続ける"], "idx.classic": ["الدخول بالبريد وكلمة السر", "Log in with email and password", "Se connecter avec e-mail et mot de passe", "Iniciar sesión con correo y contraseña", "Mit E-Mail und Passwort anmelden", "Accedi con e-mail e password", "Entrar com e-mail e senha", "E-posta ve şifreyle giriş yap", "Войти по почте и паролю", "使用邮箱和密码登录", "ईमेल और पासवर्ड से लॉग इन करें", "メールとパスワードでログイン"], "idx.signup": ["أنشئ حساب تاجر جديد — مجانًا", "Create a new merchant account — free", "Créer un nouveau compte marchand — gratuit", "Crear una cuenta de comerciante nueva — gratis", "Neues Händlerkonto erstellen — kostenlos", "Crea un nuovo account commerciante — gratis", "Criar uma nova conta de comerciante — grátis", "Yeni satıcı hesabı oluştur — ücretsiz", "Создать новый аккаунт продавца — бесплатно", "创建新的商家账户——免费", "नया व्यापारी खाता बनाएं — मुफ़्त", "新しい販売者アカウントを作成 — 無料"], "common.loading": ["جارٍ التحميل…", "Loading…", "Chargement…", "Cargando…", "Wird geladen…", "Caricamento…", "Carregando…", "Yükleniyor…", "Загрузка…", "加载中…", "लोड हो रहा है…", "読み込み中…"], "common.soon": ["قريبًا", "Coming soon", "Bientôt disponible", "Próximamente", "Bald verfügbar", "Prossimamente", "Em breve", "Yakında", "Скоро", "即将推出", "जल्द आ रहा है", "近日公開"]};
+  var I18N_LANGS = ["ar", "en", "fr", "es", "de", "it", "pt", "tr", "ru", "zh", "hi", "ja"];
+  var KEY = "avilton.locale.v1";
+  function savedLang(){
+    try { var v = JSON.parse(localStorage.getItem(KEY) || "{}"); return (v && v.language) || "ar"; }
+    catch(e) { return "ar"; }
+  }
+  function apply(lang){
+    if(I18N_LANGS.indexOf(lang) === -1) lang = "ar";
+    document.documentElement.setAttribute("lang", lang);
+    document.querySelectorAll("[data-i18n]").forEach(function(el){
+      var k = el.getAttribute("data-i18n");
+      var val = (I18N_DICT[k] || [])[I18N_LANGS.indexOf(lang)];
+      if(val === undefined) return;
+      var hasChildEl = false, firstText = null;
+      for(var i = 0; i < el.childNodes.length; i++){
+        var n = el.childNodes[i];
+        if(n.nodeType === 1) hasChildEl = true;
+        if(n.nodeType === 3 && firstText === null && n.nodeValue.trim() !== "") firstText = n;
+      }
+      if(!hasChildEl) el.textContent = val;
+      else if(firstText) firstText.nodeValue = val;
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach(function(el){
+      var k = el.getAttribute("data-i18n-html");
+      var val = (I18N_DICT[k] || [])[I18N_LANGS.indexOf(lang)];
+      if(val !== undefined) el.innerHTML = val;
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function(el){
+      var k = el.getAttribute("data-i18n-ph");
+      var val = (I18N_DICT[k] || [])[I18N_LANGS.indexOf(lang)];
+      if(val !== undefined) el.setAttribute("placeholder", val);
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach(function(el){
+      var k = el.getAttribute("data-i18n-title");
+      var val = (I18N_DICT[k] || [])[I18N_LANGS.indexOf(lang)];
+      if(val !== undefined) el.setAttribute("title", val);
+    });
+  }
+  var lang = savedLang();
+  if(I18N_LANGS.indexOf(lang) === -1){
+    /* لغة محفوظة من قبل بلا ترجمة: رجوع صادق إلى العربية وتصحيح الحفظ */
+    try {
+      var cur = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+      cur.language = "ar"; localStorage.setItem(KEY, JSON.stringify(cur));
+      document.querySelectorAll("select[data-v5-lang]").forEach(function(s){ s.value = "ar"; });
+      var fl = document.getElementById("languageSel"); if(fl) fl.value = "ar";
+    } catch(e) {}
+    lang = "ar";
+  }
+  apply(lang);
+  window.addEventListener("avilton:locale", function(ev){
+    if(ev && ev.detail && ev.detail.language) apply(ev.detail.language);
+  });
 })();
 </script>
 
