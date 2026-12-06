@@ -429,7 +429,7 @@ html[data-theme="light"] .login{background:linear-gradient(155deg,rgba(255,255,2
 
 /* ===== Session gate (Phase D pattern, from dashboard) — UI gate only: the refresh
    token is opaque, not a PostgREST JWT; data access stays behind Edge Functions. ===== */
-.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(2,10,9,.55);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%)}
+.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:22px;background:#030d0c;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%)}
 .gate[hidden]{display:none}
 .gate-card{max-width:460px;width:100%;text-align:center;background:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.18);border-radius:30px;box-shadow:var(--shadow-float-lg);padding:38px 30px;color:var(--text)}
 .gate-card .logo{width:58px;height:58px;margin:0 auto 16px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;background:rgba(169,215,245,.16);border:1px solid rgba(255,255,255,.2);color:#fff}
@@ -617,6 +617,145 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
 .tmpl-card .tmpl-desc{color:var(--muted);font-size:.76rem;line-height:1.6;display:block;margin-top:2px}
 .skip-stripe{margin-top:12px}
 </style>
+<style id="v5-theme">
+
+/* ================= Avilton v5 — التصميم الفخم (المعاينة 5: الداكن الفاخر) =================
+   طبقة تجميل فقط فوق CSS الأصلي: لا تمسّ أي وظيفة ولا أي كتلة محمية.
+   حمية الأداء: انتقالات transform/opacity فقط؛ استثناءا المؤسس محفوظان
+   (توهج LED كل 5 ثوانٍ بالألوان الستة + انتقالات الأزرار 0.2s). */
+:root{
+  --v5-gold:#d4af6a; --v5-gold-2:#b98a2f; --v5-gold-soft:rgba(212,175,106,.38);
+  --v5-gold-faint:rgba(212,175,106,.14); --v5-ice:#a9d7f5;
+  --v5-glass:rgba(9,26,23,.58); --v5-glass-strong:rgba(7,20,18,.74);
+  --v5-serif:Georgia,"Times New Roman","Noto Naskh Arabic",serif;
+}
+body{
+  background:
+    linear-gradient(180deg,rgba(2,10,9,.62) 0%,rgba(2,10,9,.72) 55%,rgba(2,10,9,.86) 100%),
+    url("assets/forest.webp") center 30%/cover no-repeat fixed #030d0c;
+}
+.scene-forest{background-image:url("assets/forest.webp")}
+/* عناوين Serif ضخمة — روح المعاينة 5 */
+h1,h2,.q-title,.set-head h1,.wizard-head h2,.gate-card h2{
+  font-family:var(--v5-serif);font-weight:600;letter-spacing:.01em;
+}
+.kpi .num,.ring-value,.counter{font-family:var(--v5-serif);font-weight:600}
+.micro-label{letter-spacing:.28em;color:var(--v5-gold)}
+/* لوحات زجاجية عائمة بحواف ذهبية رفيعة */
+.card,.set-card,.gate-card,.topbar,aside.sidebar,.settings-nav,.wizard,
+.login,.entry,.store-head,.savebar,.settings-link-card,.panel,.state-box{
+  background:var(--v5-glass);
+  border:1px solid var(--v5-gold-soft);
+  border-radius:26px;
+  box-shadow:0 30px 80px rgba(0,0,0,.42),0 10px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.09);
+  backdrop-filter:blur(18px) saturate(1.25);
+  -webkit-backdrop-filter:blur(18px) saturate(1.25);
+}
+.topbar{border-radius:22px}
+.settings-nav{padding:14px}
+.set-card,.gate-card{border-radius:28px}
+/* الشريط الجانبي للإعدادات — تبويبات أوضح بأيقونات ذهبية */
+.tab-btn{border-radius:16px;padding:14px 16px;text-align:start}
+.tab-btn .ic{color:var(--v5-gold);font-size:1.25rem}
+.tab-btn.active{
+  background:linear-gradient(120deg,rgba(212,175,106,.22),rgba(169,215,245,.10));
+  border:1px solid var(--v5-gold-soft);color:#fff;
+}
+.tab-btn.active .ic{color:var(--v5-gold)}
+/* أزرار حبوبية فخمة — الأحجام كما في BUTTON-SPEC (CTA 48px، اللوحة 40px) */
+.btn,.social-btn,.range-btn,.choice,.tmpl-card{
+  border-radius:999px;transition:transform .2s ease,opacity .2s ease,box-shadow .2s ease;
+}
+.btn-lime,.btn-primary,.btn-gold,#saveSettings,#npSubmit,#loginSubmit{
+  background:linear-gradient(135deg,#e8c87e 0%,#d4af6a 45%,#b98a2f 100%);
+  color:#241a05;border:1px solid rgba(255,235,180,.65);
+  box-shadow:0 12px 30px rgba(212,175,106,.35),inset 0 1px 0 rgba(255,255,255,.55);
+  font-weight:700;
+}
+.btn-lime:hover,.btn-primary:hover,.btn-gold:hover{transform:translateY(-2px)}
+.btn-google{background:#fff;color:#1f2328;border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 12px 28px rgba(0,0,0,.30)}
+.btn-apple{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.28)}
+.btn-signup{background:linear-gradient(135deg,#e8c87e,#b98a2f);color:#241a05;font-weight:700;
+  border:1px solid rgba(255,235,180,.65)}
+/* بطاقات KPI زجاجية بأيقونات ذهبية */
+.kpi{padding:22px 22px 18px}
+.kpi .label{color:#e8eef0;font-weight:500}
+.kpi .label .ic,.kpi .kpi-ic,.sl-ic{color:var(--v5-gold)}
+.kpi .num{color:#fff}
+.kpi .sub{color:var(--v5-gold)}
+canvas.spark{display:block}
+/* المعالج: نقاط ذهبية + اختيارات أوضح */
+.steps-dots .dot.active,.steps-dots .dot.done{color:var(--v5-gold);border-color:var(--v5-gold-soft)}
+.choice{border:1px solid rgba(255,255,255,.16)}
+.choice.selected{
+  border:1px solid var(--v5-gold);
+  background:linear-gradient(150deg,rgba(212,175,106,.20),rgba(169,215,245,.10));
+  box-shadow:0 0 22px rgba(212,175,106,.22);
+}
+.choice .ic{color:var(--v5-gold)}
+.progress-fill{background:linear-gradient(90deg,var(--v5-ice),var(--v5-gold))}
+/* الحقول: زجاجية بتركيز ذهبي */
+input,select,textarea{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);
+  border-radius:14px;color:var(--text);
+}
+input:focus,select:focus,textarea:focus{
+  outline:none;border-color:var(--v5-gold);box-shadow:0 0 0 3px rgba(212,175,106,.18);
+}
+select option{background:#0a1a17;color:#f7fbfa}
+label{font-weight:500}
+.field{margin-bottom:20px}
+/* منطقة الرفع + شريط الحفظ + البوابة */
+.savebar{
+  position:sticky;bottom:14px;z-index:30;padding:14px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  background:var(--v5-glass-strong);
+}
+.gate-card{padding:34px 30px}
+.gate-card .logo{
+  border:1px solid var(--v5-gold-soft);color:var(--v5-gold);
+  box-shadow:0 0 26px rgba(212,175,106,.25);
+}
+.brand .mark{
+  border:1px solid var(--v5-gold-soft);color:var(--v5-gold);
+  box-shadow:0 0 18px rgba(212,175,106,.22);
+}
+.brand{font-family:var(--v5-serif);letter-spacing:.02em}
+/* محددا اللغة والعملة في الشريط العلوي */
+.v5-locale{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+.v5-locale select{
+  height:40px;min-height:40px;border-radius:999px;padding:0 12px;
+  background:rgba(255,255,255,.08);border:1px solid var(--v5-gold-soft);
+  color:#f7fbfa;font-size:.85rem;font-weight:500;cursor:pointer;
+  max-width:150px;text-overflow:ellipsis;
+}
+.v5-locale select:hover{border-color:var(--v5-gold)}
+.v5-locale .v5-locale-ic{color:var(--v5-gold);font-size:1rem}
+/* بطاقات المنتجات في المتجر (تُبنى بالـJS) */
+.grid>*{
+  background:var(--v5-glass);border:1px solid var(--v5-gold-soft);border-radius:24px;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+}
+/* الجوال: backdrop-filter مخفف (حمية الأداء) */
+@media (max-width:640px){
+  body{background-attachment:scroll}
+  .card,.set-card,.gate-card,.topbar,aside.sidebar,.settings-nav,.wizard,
+  .login,.entry,.store-head,.savebar,.settings-link-card{
+    backdrop-filter:blur(8px) saturate(1.1);-webkit-backdrop-filter:blur(8px) saturate(1.1);
+    border-radius:20px;
+  }
+  .v5-locale select{max-width:104px;font-size:.78rem}
+  .savebar{flex-direction:column;align-items:stretch;text-align:center}
+}
+/* احترام تقليل الحركة */
+@media (prefers-reduced-motion:reduce){
+  .scene-forest{animation:none}
+  .btn,.social-btn,.range-btn,.choice{transition:none}
+}
+
+</style>
 </head>
 <body>
 <!-- ===== Session gate (Phase D pattern): visible by default; the gate script hides it
@@ -657,6 +796,12 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       <a href="dashboard.html">لوحة التحكم</a>
       <a href="index.html#login">تسجيل الدخول</a>
     </nav>
+<div class="v5-locale" role="group" aria-label="اللغة والعملة">
+      <span class="v5-locale-ic" aria-hidden="true">🌐</span>
+      <select data-v5-lang aria-label="اللغة — Language"></select>
+      <span class="v5-locale-ic" aria-hidden="true">$</span>
+      <select data-v5-curr aria-label="العملة — Currency"></select>
+    </div>
     <button class="icon-btn" id="themeToggle" type="button" title="تبديل المظهر — انتقال دائري">🌙</button>
   </header>
 
@@ -751,7 +896,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       <div class="choices">
         <button type="button" class="choice" data-q="storeType" data-v="digital">
           <span class="ic">💾</span><b>متجر منتجات رقمية</b>
-          <span>ملفات، كورسات، كتب، برامج… تسليم فوري بروابط تحميل موقّعة وآمنة حتى 10GB للملف.</span>
+          <span>ملفات، كورسات، كتب، برامج… تسليم بروابط تحميل آمنة — تُفعَّل روابط التحميل الموقّعة مع التخزين الخادمي.</span>
         </button>
         <button type="button" class="choice" data-q="storeType" data-v="physical">
           <span class="ic">📦</span><b>متجر منتجات ملموسة</b>
@@ -778,7 +923,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
 
     <!-- Panel 2 : Identity -->
     <div class="panel" data-panel="2">
-      <div class="q-title">الخطوة 1: هوية المتجر</div>
+      <div class="q-title">الخطوة 3: هوية المتجر</div>
       <p class="q-sub">هذه الهوية هي أول ما يراه زبائنك، وهي أساس ثقتهم بمتجرك.</p>
       <div class="field">
         <label for="storeName">اسم المتجر</label>
@@ -812,7 +957,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
 
     <!-- Panel 3 : First product -->
     <div class="panel" data-panel="3">
-      <div class="q-title">الخطوة 2: أضف أول منتج</div>
+      <div class="q-title">الخطوة 4: أضف أول منتج</div>
       <p class="q-sub" id="productSub">منتج واحد مكتمل أفضل من عشرة ناقصة — أكمل هذا المنتج وستتكرر العملية بسهولة مع الباقي.</p>
       <div class="ai-box" id="aiBox" style="display:none;margin-bottom:18px">
         <b>وضع الذكاء الاصطناعي مفعّل:</b>
@@ -826,12 +971,12 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       <div class="field">
         <label for="productPrice">السعر (USD)</label>
         <input type="text" id="productPrice" inputmode="decimal" placeholder="49.00">
-        <p class="hint">تذكير بالبنية المالية: رسوم المنصة ثابتة $6 على كل عملية بيع عبر Stripe Connect، والباقي يذهب مباشرة إلى حسابك.</p>
+        <p class="hint">تذكير بالبنية المالية: رسوم المنصة ثابتة $3 على كل عملية بيع عبر Stripe Connect، والباقي يذهب مباشرة إلى حسابك.</p>
       </div>
       <div class="field" id="fileField">
         <label for="productFile">ملف المنتج الرقمي</label>
-        <input type="text" id="productFile" placeholder="course-full-package.zip — حتى 10GB">
-        <p class="hint">يُرفع ملفك بتقنية الرفع المجزّأ Chunked Upload إلى تخزين معزول خاص بمتجرك، ويُفحص أمنيًا قبل النشر، ثم يُسلَّم للزبائن بروابط موقّعة منتهية الصلاحية.</p>
+        <input type="file" id="productFile">
+        <p class="hint" id="productFileMeta">اختر ملف منتجك من جهازك — يُرفع الملف نفسه إلى تخزين متجرك عند حفظ المعالج إن كانت جلستك صالحة، ويُحفظ اسمه وحجمه في متصفحك كنسخة احتياطية.</p>
       </div>
       <div class="field" id="stockField" style="display:none">
         <label for="productStock">الكمية بالمخزون</label>
@@ -842,8 +987,8 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
 
     <!-- Panel 4 : Payment -->
     <div class="panel" data-panel="4">
-      <div class="q-title">الخطوة 3: ربط بوابة الدفع</div>
-      <p class="q-sub">نستخدم Stripe Connect: أموالك تصل إلى حسابك البنكي مباشرة، والمنصة لا تلمسها إطلاقًا.</p>
+      <div class="q-title">الخطوة 5: ربط بوابة الدفع</div>
+      <p class="q-sub">سنستخدم Stripe Connect: أموالك ستصل إلى حسابك البنكي مباشرة، والمنصة لا تلمسها إطلاقًا — والربط الفعلي يتم في خطوة لاحقة.</p>
       <div class="field">
         <label for="payEmail">البريد الإلكتروني لحساب Stripe</label>
         <input type="email" id="payEmail" placeholder="you@store.com">
@@ -862,12 +1007,12 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       <p class="hint">التخطي لا يُكمل الربط الحقيقي: تبقى مهمة «اربط Stripe Connect» غير منجزة في قائمة إعداد لوحتك حتى تربط حسابك فعليًا.</p>
 
       <p class="ok-note" id="stripeStatus"></p>
-      <p class="hint" style="font-size:.8rem;color:var(--muted);line-height:1.8">ندعم البطاقات والمحافظ الرقمية والتحويلات، والفواتير التلقائية، والاسترداد، واشتراكات المنتجات الرقمية — مع كشف احتيال بالذكاء الاصطناعي في الوقت الفعلي. تنبيه صريح: هذه الخطوة محاكاة حاليًا — لا يوجد ربط فعلي بـ Stripe بعد؛ سيُربط حسابك بوضع اختبار Stripe (Test Mode) في خطوة لاحقة قبل استقبال أي مدفوعات حقيقية.</p>
+      <p class="hint" style="font-size:.8rem;color:var(--muted);line-height:1.8">ندعم البطاقات والمحافظ الرقمية والتحويلات، والفواتير التلقائية، والاسترداد، واشتراكات المنتجات الرقمية. تنبيه صريح: هذه الخطوة إعداد فقط — لا يوجد ربط فعلي بـ Stripe بعد؛ سيُربط حسابك بوضع اختبار Stripe (Test Mode) في خطوة لاحقة قبل استقبال أي مدفوعات حقيقية.</p>
     </div>
 
     <!-- Panel 5 : Subdomain -->
     <div class="panel" data-panel="5">
-      <div class="q-title">الخطوة 4: نطاقك الفرعي المجاني</div>
+      <div class="q-title">الخطوة 6: نطاقك الفرعي المجاني</div>
       <p class="q-sub">كل تاجر يحصل على نطاق فرعي مجاني مؤمّن بشهادة Wildcard SSL، ويمكنه ربط نطاق مخصص مجانًا لاحقًا.</p>
       <div class="field">
         <label for="slug">اسم النطاق الفرعي</label>
@@ -882,8 +1027,8 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
 
     <!-- Panel 6 : Preview & publish -->
     <div class="panel" data-panel="6">
-      <div class="q-title">الخطوة 5: المعاينة وإنشاء الحساب</div>
-      <p class="q-sub">راجع ملخص متجرك ومعاينته الحية، ثم أنشئ حساب التاجر — يُحفظ متجرك مسودة أولًا، ويُفعَّل بعد إكمال التحقق بخطوتين (MFA).</p>
+      <div class="q-title">الخطوة 7: المعاينة والإنهاء</div>
+      <p class="q-sub">راجع ملخص متجرك ومعاينته الحية، ثم أكمل هذه الخطوة — يُحفظ متجرك مسودة أولًا، ويُفعَّل بعد إكمال التحقق بخطوتين (MFA).</p>
       <div class="summary" id="summaryGrid"></div>
       <div class="preview-card">
         <div class="preview-top" id="previewTop">
@@ -919,7 +1064,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
            neutralizes its final step (see journey script). -->
       <div class="account-box" id="alreadyAccountBox" hidden>
         <div class="ab-title">✅ عندك حساب تاجر مفعّل</div>
-        <p class="ab-sub">أنت مسجّل ومسجّل دخولك — لن نطلب منك بريدًا وكلمة مرور من جديد. زر «التالي» في هذه الخطوة يحفظ إعدادات متجرك وينقلك إلى لوحة التحكم، ونشر المتجر يتم من قائمة الإعداد بعد ربط Stripe.</p>
+        <p class="ab-sub">أنت مسجّل ومسجّل دخولك — لن نطلب منك بريدًا وكلمة مرور من جديد. زر «حفظ إعدادات متجري» أسفل هذه الخطوة يحفظ إعدادات متجرك. انشر متجرك من زر «انشر متجرك الآن» في قائمة إعداد لوحة التحكم (يتطلب إكمال MFA)؛ وربط Stripe الفعلي يبقى خطوة لاحقة.</p>
       </div>
     </div>
 
@@ -931,7 +1076,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
         <p>بريد الحساب: <b id="finalEmail">—</b><br>
         نطاقك الفرعي المحجوز: <b dir="ltr" id="finalSlug">—</b><br>
         حالة المتجر الآن: <b>مسودة — غير منشور بعد</b></p>
-        <p style="margin-top:14px">⚠️ <b>خطوة إلزامية باقية قبل التفعيل:</b> إكمال التحقق بخطوتين (MFA) — لن يُفعَّل حسابك ولن يُنشر متجرك قبل إتمامها. هذه هي الخطوة التالية مباشرة بعد هذا التسجيل.<br>
+        <p style="margin-top:14px">⚠️ <b>خطوة إلزامية باقية قبل التفعيل الكامل:</b> إكمال التحقق بخطوتين (MFA) — وهو إلزامي قبل التفعيل الكامل ونشر متجرك واستلام أي مبلغ. ويمكنك قبل إتمامه التصفح وتجهيز متجرك في وضع الإعداد، ثم تكمل MFA من مهمة «أمّن حسابك» في لوحة التحكم. هذه هي الخطوة التالية مباشرة بعد هذا التسجيل.<br>
         أدر منتجاتك ومبيعاتك وملفاتك من <a href="dashboard.html">لوحة تحكم التاجر</a>.</p>
       </div>
     </div>
@@ -978,10 +1123,54 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
             <select id="currencySel">
               <option value="USD">دولار أمريكي (USD)</option>
               <option value="EUR">يورو (EUR)</option>
+              <option value="GBP">جنيه إسترليني (GBP)</option>
               <option value="MAD">درهم مغربي (MAD)</option>
               <option value="SAR">ريال سعودي (SAR)</option>
               <option value="AED">درهم إماراتي (AED)</option>
-              <option value="GBP">جنيه إسترليني (GBP)</option>
+              <option value="KWD">دينار كويتي (KWD)</option>
+              <option value="QAR">ريال قطري (QAR)</option>
+              <option value="BHD">دينار بحريني (BHD)</option>
+              <option value="OMR">ريال عماني (OMR)</option>
+              <option value="JOD">دينار أردني (JOD)</option>
+              <option value="EGP">جنيه مصري (EGP)</option>
+              <option value="TRY">ليرة تركية (TRY)</option>
+              <option value="JPY">ين ياباني (JPY)</option>
+              <option value="CNY">يوان صيني (CNY)</option>
+              <option value="HKD">دولار هونغ كونغ (HKD)</option>
+              <option value="SGD">دولار سنغافوري (SGD)</option>
+              <option value="KRW">وون كوري (KRW)</option>
+              <option value="INR">روبية هندية (INR)</option>
+              <option value="PKR">روبية باكستانية (PKR)</option>
+              <option value="BDT">تاكا بنغلاديشي (BDT)</option>
+              <option value="THB">بات تايلاندي (THB)</option>
+              <option value="VND">دونغ فيتنامي (VND)</option>
+              <option value="IDR">روبية إندونيسية (IDR)</option>
+              <option value="MYR">رينغيت ماليزي (MYR)</option>
+              <option value="PHP">بيزو فلبيني (PHP)</option>
+              <option value="AUD">دولار أسترالي (AUD)</option>
+              <option value="NZD">دولار نيوزيلندي (NZD)</option>
+              <option value="CAD">دولار كندي (CAD)</option>
+              <option value="CHF">فرنك سويسري (CHF)</option>
+              <option value="SEK">كرونة سويدية (SEK)</option>
+              <option value="NOK">كرونة نرويجية (NOK)</option>
+              <option value="DKK">كرونة دنماركية (DKK)</option>
+              <option value="PLN">زلوتي بولندي (PLN)</option>
+              <option value="CZK">كرونة تشيكية (CZK)</option>
+              <option value="HUF">فورنت مجري (HUF)</option>
+              <option value="RON">ليو روماني (RON)</option>
+              <option value="BRL">ريال برازيلي (BRL)</option>
+              <option value="MXN">بيزو مكسيكي (MXN)</option>
+              <option value="ARS">بيزو أرجنتيني (ARS)</option>
+              <option value="CLP">بيزو تشيلي (CLP)</option>
+              <option value="COP">بيزو كولومبي (COP)</option>
+              <option value="PEN">سول بيروفي (PEN)</option>
+              <option value="ZAR">راند جنوب أفريقي (ZAR)</option>
+              <option value="NGN">نايرا نيجيري (NGN)</option>
+              <option value="KES">شيلينغ كيني (KES)</option>
+              <option value="GHS">سيدي غاني (GHS)</option>
+              <option value="ILS">شيكل إسرائيلي (ILS)</option>
+              <option value="RUB">روبل روسي (RUB)</option>
+              <option value="UAH">هريفنيا أوكراني (UAH)</option>
             </select>
             <p class="hint">العملة التي تظهر بها أسعار منتجاتك لزبائنك.</p>
           </div>
@@ -991,6 +1180,43 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
               <option value="ar">العربية</option>
               <option value="en">English</option>
               <option value="fr">Français</option>
+              <option value="es">Español</option>
+              <option value="de">Deutsch</option>
+              <option value="it">Italiano</option>
+              <option value="pt">Português</option>
+              <option value="ru">Русский</option>
+              <option value="zh">中文</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="tr">Türkçe</option>
+              <option value="nl">Nederlands</option>
+              <option value="sv">Svenska</option>
+              <option value="da">Dansk</option>
+              <option value="fi">Suomi</option>
+              <option value="no">Norsk</option>
+              <option value="pl">Polski</option>
+              <option value="uk">Українська</option>
+              <option value="cs">Čeština</option>
+              <option value="hu">Magyar</option>
+              <option value="ro">Română</option>
+              <option value="el">Ελληνικά</option>
+              <option value="he">עברית</option>
+              <option value="hi">हिन्दी</option>
+              <option value="id">Bahasa Indonesia</option>
+              <option value="ms">Bahasa Melayu</option>
+              <option value="vi">Tiếng Việt</option>
+              <option value="th">ไทย</option>
+              <option value="fa">فارسی</option>
+              <option value="ur">اردو</option>
+              <option value="bn">বাংলা</option>
+              <option value="ta">தமிழ்</option>
+              <option value="sw">Kiswahili</option>
+              <option value="am">አማርኛ</option>
+              <option value="ha">Hausa</option>
+              <option value="yo">Yorùbá</option>
+              <option value="ig">Igbo</option>
+              <option value="zu">isiZulu</option>
+              <option value="af">Afrikaans</option>
             </select>
             <p class="hint">لغة واجهة متجرك كما يراها زبائنك.</p>
           </div>
@@ -1069,7 +1295,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
 
   <footer>
     Avilton ACCC — منصة المتاجر متعددة المستأجرين · نموذج أول Prototype<br>
-    أمان بمستوى البنوك · Stripe Connect · رفع مجزّأ حتى 10GB+ · <a href="privacy.html">سياسة الخصوصية</a>
+    أمان بمستوى البنوك · Stripe Connect · تحقق بخطوتين MFA · <a href="privacy.html">سياسة الخصوصية</a>
   </footer>
 </div>
 
@@ -1213,7 +1439,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
 (function(){
   "use strict";
   var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  var STEP_NAMES = ["نوع المتجر","طريقة البناء","هوية المتجر","أول منتج","ربط الدفع","النطاق الفرعي","المعاينة وإنشاء الحساب","تم إنشاء الحساب"];
+  var STEP_NAMES = ["نوع المتجر","طريقة البناء","هوية المتجر","أول منتج","ربط الدفع","النطاق الفرعي","المعاينة والإنهاء","تم إنشاء الحساب"];
   var TOTAL = 7; // panels 0..6 are steps; 7 = success
   var state = { step:0, storeType:null, buildMode:null, stripeConnected:false, onboarding:false, merchant:null };
 
@@ -1287,8 +1513,10 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
     } catch(e) { data = null; }
     if(!data) return;
     /* D5: مسودة مالكها ≠ تاجر الجلسة الحالية، أو مسودة قديمة بلا مالك
-       مع وجود جلسة، تُتجاهل كاملة (خطوة وحقولًا) ولا تُستعاد. */
-    if(WIZARD_OWNER && data.owner !== WIZARD_OWNER) return;
+       مع وجود جلسة، تُتجاهل كاملة (خطوة وحقولًا) ولا تُستعاد.
+       تدقيق العميل: بلا جلسة (لا مالك) لا تُستعاد مسودة إطلاقًا. */
+    if(!WIZARD_OWNER) return;
+    if(data.owner !== WIZARD_OWNER) return;
     if(typeof data.step === "number" && data.step >= 0 && data.step <= 6) state.step = data.step;
     if(data.storeType === "digital" || data.storeType === "physical") state.storeType = data.storeType;
     if(data.buildMode === "guided" || data.buildMode === "ai") state.buildMode = data.buildMode;
@@ -1405,7 +1633,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       "<div><span>طريقة البناء</span><b>"+modeLabel+"</b></div>"+
       "<div><span>الدفع</span><b>Stripe — يُربط بوضع الاختبار في خطوة لاحقة</b></div>"+
       "<div><span>النطاق الفرعي</span><b dir='ltr'>"+escapeHtml(slug)+".avilton.com</b></div>"+
-      "<div><span>رسوم المنصة</span><b>$6 ثابتة لكل عملية بيع</b></div>";
+      "<div><span>رسوم المنصة</span><b>$3 ثابتة لكل عملية بيع</b></div>";
   }
   function escapeHtml(s){ return s.replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 
@@ -1529,7 +1757,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
   slugInput.addEventListener("input", function(){
     slugInput.value = slugInput.value.toLowerCase().replace(/[^a-z0-9-]/g,"");
     var st = document.getElementById("slugStatus");
-    if(slugInput.value.length>=3){ st.textContent = "✓ "+slugInput.value+".avilton.com متاح"; }
+    if(slugInput.value.length>=3){ st.textContent = "✓ الصيغة صالحة — "+slugInput.value+".avilton.com يُحجز عند الحفظ"; }
     else if(slugInput.value.length>0){ st.textContent = "أكمل 3 أحرف على الأقل…"; }
     else { st.textContent = ""; }
   });
@@ -1593,6 +1821,13 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
     wizEl.addEventListener("input", function(){ saveWizard(); });
     wizEl.addEventListener("change", function(){ saveWizard(); });
   }
+
+  /* Client-mode audit: deep-link support for dashboard checklist links
+     (#wizard-product / #wizard-stripe / #wizard-subdomain). */
+  window.__aviltonWizardStep = function(n){
+    if(typeof n !== "number" || n < 0 || n > 6) return false;
+    state.step = n; render(); return true;
+  };
 
   render();
 })();
@@ -1773,7 +2008,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
   var SETTINGS_OWNER = settingsOwner();
   function ownedSettings(rec){
     if(!rec || typeof rec !== "object") return {};
-    if(!SETTINGS_OWNER) return rec;
+    if(!SETTINGS_OWNER) return {}; /* تدقيق العميل: بلا جلسة لا تُستعاد إعدادات محلية إطلاقًا */
     if(!rec.owner) return {};
     return rec.owner === SETTINGS_OWNER ? rec : {};
   }
@@ -2161,7 +2396,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
   var TEMPLATE_OWNER = (session && session.tenant_id) || email || "";
   function ownedTemplate(rec){
     if(!rec || typeof rec !== "object") return null;
-    if(!TEMPLATE_OWNER) return rec;
+    if(!TEMPLATE_OWNER) return null; /* تدقيق العميل: بلا جلسة لا يُستعاد قالب محلي */
     if(!rec.owner) return null;
     return rec.owner === TEMPLATE_OWNER ? rec : null;
   }
@@ -2274,6 +2509,25 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
       ev.preventDefault(); ev.stopPropagation();
       successShown = true;
       try { localStorage.removeItem("avilton.wizard.v1"); } catch(e) {} /* F3: اكتمل الحفظ — تُمسح مسودة المعالج */
+      /* تدقيق العميل: الحفظ هنا كان يعرض نجاحًا دون كتابة أي شيء في سجل
+         الإعدادات — فبقيت اللافتة الترحيبية ومهمة الهوية غير منجزتين.
+         ندمج حقول المعالج في avilton.settings.v1 (مختومة بالمالك) ونخفي اللافتة. */
+      try {
+        var prevSet = null;
+        try { prevSet = JSON.parse(localStorage.getItem("avilton.settings.v1") || "null"); } catch(e2) { prevSet = null; }
+        var merged = prevSet && typeof prevSet === "object" ? prevSet : {};
+        var g = function(id){ var n = document.getElementById(id); return n ? n.value.trim() : ""; };
+        if(g("storeName")) merged.storeName = g("storeName");
+        if(g("storeDesc")) merged.storeDesc = g("storeDesc");
+        var sc = document.getElementById("storeColor"); if(sc && sc.value) merged.storeColor = sc.value;
+        if(g("storeFont")) merged.storeFont = g("storeFont");
+        if(g("slug")) merged.slug = g("slug");
+        merged.owner = (session && (session.tenant_id || session.email)) || merged.owner || null;
+        merged.configured = true;
+        merged.savedAt = new Date().toISOString();
+        localStorage.setItem("avilton.settings.v1", JSON.stringify(merged));
+      } catch(e) {}
+      var wb = document.getElementById("welcomeBanner"); if(wb) wb.classList.remove("show");
       document.querySelectorAll(".panel").forEach(function(p){ p.classList.remove("show"); });
       var p7 = document.querySelector('[data-panel="7"]');
       if(p7){
@@ -2285,7 +2539,7 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
         var fs = $("finalSlug"); if(fs) fs.textContent = slugVal ? (slugVal + ".avilton.com") : "—";
         p7.querySelectorAll("p").forEach(function(p){
           if(p.textContent.indexOf("إلزامية") !== -1){
-            p.innerHTML = "حسابك موجود ومفعّل مسبقًا (MFA مكتمل) — ما حُفظ الآن هو إعدادات متجرك في هذا المتصفح. <b>النشر الفعلي</b> وربط Stripe يُستكملان من <a href=\"dashboard.html\">قائمة إعداد لوحة التحكم</a>، ومتجرك يبقى مسودة حتى تنشره من هناك.";
+            p.innerHTML = "حسابك موجود ومفعّل مسبقًا (MFA مكتمل) — ما حُفظ الآن هو إعدادات متجرك في هذا المتصفح، وستظهر في لوحة التحكم. <b>النشر الفعلي</b> للمتجر يتم من زر «انشر متجرك الآن» في <a href=\"dashboard.html\">قائمة إعداد لوحة التحكم</a>، وربط Stripe يبقى خطوة لاحقة، ومتجرك يبقى مسودة حتى تنشره بنفسك.";
           }
         });
       }
@@ -2299,5 +2553,244 @@ transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
   }
 })();
 </script>
+<script>
+/* ===== Client-mode audit 2026-12-06 (additive block — touches no protected
+   block): (1) prefill store name + reserved subdomain from
+   merchant-analytics when a session exists, so a merchant never retypes
+   what signup already reserved; (2) product-file metadata kept in-browser
+   (the wizard's file field is now a real file input); (3) dashboard
+   checklist deep links land on the matching wizard step. ===== */
+(function(){
+  "use strict";
+  function $(id){ return document.getElementById(id); }
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
+  function loadSession(){
+    try {
+      var raw = sessionStorage.getItem("avilton.session.v1");
+      if(!raw) return null;
+      var s = JSON.parse(raw);
+      if(!s || !s.refresh_token) return null;
+      if(s.refresh_expires_at && Date.parse(s.refresh_expires_at) <= Date.now()) return null;
+      return s;
+    } catch(e) { return null; }
+  }
+  function sessionOwner(){
+    try {
+      var raw = sessionStorage.getItem("avilton.session.v1");
+      if(raw){ var s = JSON.parse(raw); if(s && (s.tenant_id || s.email)) return s.tenant_id || s.email; }
+      var su = sessionStorage.getItem("avilton.setup.v1");
+      if(su){ var u = JSON.parse(su); if(u && u.email) return u.email; }
+    } catch(e) {}
+    return "";
+  }
+  function fireChange(el){ if(el) el.dispatchEvent(new Event("change", { bubbles: true })); }
+
+  /* (3) deep links from the dashboard checklist — applied after the
+     onboarding prefill clicks settle, so they win the final step. */
+  var STEP_FOR_HASH = { "#wizard-product": 3, "#wizard-stripe": 4, "#wizard-subdomain": 5 };
+  var targetStep = STEP_FOR_HASH[window.location.hash || ""];
+  if(typeof targetStep === "number"){
+    setTimeout(function(){
+      if(typeof window.__aviltonWizardStep === "function") window.__aviltonWizardStep(targetStep);
+      var w = $("wizard");
+      if(w) w.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 800);
+  }
+
+  /* (1) prefill from the server (name + reserved subdomain only — the
+     function returns no description; signup never collected one). */
+  var session = loadSession();
+  if(session){
+    fetch("https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/merchant-analytics", {
+      method: "POST",
+      headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + session.refresh_token, "Content-Type": "application/json" },
+      body: JSON.stringify({ range: "30d" })
+    }).then(function(res){ return res.json().then(function(data){ return { ok: res.ok, data: data }; }); })
+    .then(function(r){
+      if(!r.ok || !r.data || r.data.status !== "ok" || !r.data.store) return;
+      var slugEl = $("slug"), nameEl = $("storeName"), slugSt = $("slugStatus");
+      if(r.data.store.subdomain && slugEl && !slugEl.value.trim()){
+        slugEl.value = r.data.store.subdomain;
+        if(slugSt){ slugSt.textContent = "✓ نطاقك المحجوز: " + r.data.store.subdomain + ".avilton.com"; slugSt.classList.add("show"); }
+        fireChange(slugEl);
+      }
+      if(r.data.store.name && nameEl && !nameEl.value.trim()){
+        nameEl.value = r.data.store.name;
+        fireChange(nameEl);
+      }
+    }).catch(function(){ /* بلا اتصال: تبقى الحقول كما هي — لا أرقام مخترعة */ });
+  }
+
+  /* (2) product file: real file input — show name/size, keep metadata local. */
+  var PF_KEY = "avilton.product-file.v1";
+  var pfInput = $("productFile"), pfMeta = $("productFileMeta");
+  function fmtSize(bytes){
+    if(bytes == null || isNaN(bytes)) return "";
+    if(bytes < 1024) return bytes + " B";
+    if(bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+    if(bytes < 1073741824) return (bytes / 1048576).toFixed(1) + " MB";
+    return (bytes / 1073741824).toFixed(2) + " GB";
+  }
+  function showPf(f){
+    if(!pfMeta) return;
+    pfMeta.textContent = f ? ("الملف المختار: " + f.name + " — " + fmtSize(f.size) + ". يُرفع الملف نفسه إلى تخزين متجرك عند حفظ المعالج إن كانت جلستك صالحة.")
+      : "اختر ملف منتجك من جهازك — يُرفع الملف نفسه إلى تخزين متجرك عند حفظ المعالج إن كانت جلستك صالحة.";
+  }
+  if(pfInput) pfInput.addEventListener("change", function(){
+    var f = pfInput.files && pfInput.files[0];
+    showPf(f || null);
+    if(f){
+      try { localStorage.setItem(PF_KEY, JSON.stringify({ name: f.name, size: f.size, type: f.type || "", owner: sessionOwner() || null, saved_at: new Date().toISOString() })); } catch(e) {}
+    }
+  });
+  try {
+    var savedPf = JSON.parse(localStorage.getItem(PF_KEY) || "null");
+    if(savedPf && savedPf.name && (!savedPf.owner || savedPf.owner === sessionOwner())){
+      showPf({ name: savedPf.name, size: savedPf.size, type: savedPf.type });
+    }
+  } catch(e) {}
+
+  /* (4) B1 — إرسال منتج المعالج خادميًا عند حفظ المعالج (خطوة 7، زر
+     «حفظ إعدادات متجري»): يعمل فقط إن كانت حقول المنتج مملوءة وجلسة
+     صالحة؛ لا يمسّ submitOnboarding() المحمية ولا يمنع حفظ المعالج
+     المحلي أبدًا — فشله رسالة صادقة فقط، لا ادعاء نجاح كاذب. */
+  var MAX_WIZ_FILE = 50 * 1024 * 1024;
+  var wizProductSentKey = "";
+  function wizToast(msg){
+    var t = $("toast");
+    if(!t) return;
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._wz); t._wz = setTimeout(function(){ t.classList.remove("show"); }, 4200);
+  }
+  function wizCallFn(name, body){
+    var s = loadSession();
+    if(!s) return Promise.reject(new Error("no-session"));
+    return fetch("https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/" + name, {
+      method: "POST",
+      headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + s.refresh_token, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function(res){
+      return res.text().then(function(text){
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch(e) { data = null; }
+        return { status: res.status, data: data };
+      });
+    });
+  }
+  document.addEventListener("click", function(ev){
+    var t = ev.target;
+    if(!t || t.id !== "nextBtn") return;
+    var p6 = document.querySelector('[data-panel="6"]');
+    if(!p6 || !p6.classList.contains("show")) return;
+    var titleEl = $("productName"), priceEl = $("productPrice");
+    var title = titleEl ? titleEl.value.trim() : "";
+    var priceRaw = priceEl ? priceEl.value.trim() : "";
+    var price = parseFloat(priceRaw);
+    if(!title || isNaN(price) || price < 0) return; /* بلا منتج مكتمل: لا إرسال ولا رسالة */
+    var key = title + "|" + priceRaw;
+    if(wizProductSentKey === key) return;
+    wizProductSentKey = key;
+    var sess = loadSession();
+    if(!sess){
+      /* تاجر جديد بلا جلسة بعد: المنتج يبقى مسودة محلية صادقة فقط */
+      wizToast("حُفظ المنتج محليًا كمسودة — لم يُحفظ خادميًا (لا جلسة بعد)؛ أضفه من لوحة التحكم بعد الدخول.");
+      return;
+    }
+    var stockField = $("stockField");
+    var isPhysical = !!(stockField && stockField.style.display !== "none");
+    var stockRaw = $("productStock") ? $("productStock").value.trim() : "";
+    var stock = stockRaw === "" ? undefined : parseInt(stockRaw, 10);
+    var file = (pfInput && pfInput.files && pfInput.files[0]) || null;
+    if(file && file.size > MAX_WIZ_FILE){
+      wizToast("حُفظ المنتج محليًا كمسودة — لم يُحفظ خادميًا: حجم الملف يتجاوز 50MB.");
+      return;
+    }
+    var payload = { action: "create", title: title, price_cents: Math.round(price * 100),
+      currency: "USD", product_type: isPhysical ? "physical" : "digital", status: "draft" };
+    if(stock !== undefined && !isNaN(stock)) payload.stock_quantity = stock;
+    if(file) payload.file = { name: file.name, size_bytes: file.size, mime_type: file.type || "application/octet-stream" };
+    wizCallFn("merchant-create-product", payload).then(function(r){
+      if(!(r.status === 201 && r.data && r.data.product)){
+        wizToast("حُفظ المنتج محليًا كمسودة — لم يُحفظ خادميًا، أعد المحاولة من لوحة التحكم.");
+        return;
+      }
+      var product = r.data.product, up = r.data.upload;
+      if(file && up && up.signed_url){
+        fetch(up.signed_url, { method: "PUT", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file })
+        .then(function(ures){
+          if(!ures.ok) throw new Error("upload failed");
+          return wizCallFn("merchant-create-product", { action: "confirm_file", product_id: product.id, storage_key: up.storage_key, file_name: file.name, size_bytes: file.size, mime_type: file.type || "application/octet-stream" });
+        }).then(function(cr){
+          wizToast((cr.status === 200 || cr.status === 201)
+            ? "تم حفظ منتجك خادميًا ورفع ملفه ✓"
+            : "حُفظ المنتج خادميًا، لكن تأكيد الملف لم ينجح — أعد رفع الملف من لوحة التحكم.");
+        }).catch(function(){
+          wizToast("حُفظ المنتج خادميًا، لكن رفع الملف تعذّر — المنتج محفوظ بلا ملف.");
+        });
+      } else if(file && !up){
+        wizToast("حُفظ المنتج خادميًا، لكن الخادم لم يعِد رابط رفع للملف — المنتج محفوظ بلا ملف.");
+      } else {
+        wizToast("تم حفظ منتجك خادميًا ✓");
+      }
+    }).catch(function(){
+      wizToast("حُفظ المنتج محليًا كمسودة — لم يُحفظ خادميًا، أعد المحاولة من لوحة التحكم.");
+    });
+  });
+})();
+</script>
+
+<script>
+/* ===== v5 locale bar — محددا اللغة (40) والعملة (50)، يعملان ويُحفظان في localStorage =====
+   مستقل تمامًا عن باقي السكربتات؛ لا يمسّ أي كتلة محمية ولا أي حقل موجود. */
+(function(){
+  "use strict";
+  var LANGS = [["ar", "العربية"], ["en", "English"], ["fr", "Français"], ["es", "Español"], ["de", "Deutsch"], ["it", "Italiano"], ["pt", "Português"], ["ru", "Русский"], ["zh", "中文"], ["ja", "日本語"], ["ko", "한국어"], ["tr", "Türkçe"], ["nl", "Nederlands"], ["sv", "Svenska"], ["da", "Dansk"], ["fi", "Suomi"], ["no", "Norsk"], ["pl", "Polski"], ["uk", "Українська"], ["cs", "Čeština"], ["hu", "Magyar"], ["ro", "Română"], ["el", "Ελληνικά"], ["he", "עברית"], ["hi", "हिन्दी"], ["id", "Bahasa Indonesia"], ["ms", "Bahasa Melayu"], ["vi", "Tiếng Việt"], ["th", "ไทย"], ["fa", "فارسی"], ["ur", "اردو"], ["bn", "বাংলা"], ["ta", "தமிழ்"], ["sw", "Kiswahili"], ["am", "አማርኛ"], ["ha", "Hausa"], ["yo", "Yorùbá"], ["ig", "Igbo"], ["zu", "isiZulu"], ["af", "Afrikaans"]];
+  var CURRS = [["USD", "دولار أمريكي (USD)"], ["EUR", "يورو (EUR)"], ["GBP", "جنيه إسترليني (GBP)"], ["MAD", "درهم مغربي (MAD)"], ["SAR", "ريال سعودي (SAR)"], ["AED", "درهم إماراتي (AED)"], ["KWD", "دينار كويتي (KWD)"], ["QAR", "ريال قطري (QAR)"], ["BHD", "دينار بحريني (BHD)"], ["OMR", "ريال عماني (OMR)"], ["JOD", "دينار أردني (JOD)"], ["EGP", "جنيه مصري (EGP)"], ["TRY", "ليرة تركية (TRY)"], ["JPY", "ين ياباني (JPY)"], ["CNY", "يوان صيني (CNY)"], ["HKD", "دولار هونغ كونغ (HKD)"], ["SGD", "دولار سنغافوري (SGD)"], ["KRW", "وون كوري (KRW)"], ["INR", "روبية هندية (INR)"], ["PKR", "روبية باكستانية (PKR)"], ["BDT", "تاكا بنغلاديشي (BDT)"], ["THB", "بات تايلاندي (THB)"], ["VND", "دونغ فيتنامي (VND)"], ["IDR", "روبية إندونيسية (IDR)"], ["MYR", "رينغيت ماليزي (MYR)"], ["PHP", "بيزو فلبيني (PHP)"], ["AUD", "دولار أسترالي (AUD)"], ["NZD", "دولار نيوزيلندي (NZD)"], ["CAD", "دولار كندي (CAD)"], ["CHF", "فرنك سويسري (CHF)"], ["SEK", "كرونة سويدية (SEK)"], ["NOK", "كرونة نرويجية (NOK)"], ["DKK", "كرونة دنماركية (DKK)"], ["PLN", "زلوتي بولندي (PLN)"], ["CZK", "كرونة تشيكية (CZK)"], ["HUF", "فورنت مجري (HUF)"], ["RON", "ليو روماني (RON)"], ["BRL", "ريال برازيلي (BRL)"], ["MXN", "بيزو مكسيكي (MXN)"], ["ARS", "بيزو أرجنتيني (ARS)"], ["CLP", "بيزو تشيلي (CLP)"], ["COP", "بيزو كولومبي (COP)"], ["PEN", "سول بيروفي (PEN)"], ["ZAR", "راند جنوب أفريقي (ZAR)"], ["NGN", "نايرا نيجيري (NGN)"], ["KES", "شيلينغ كيني (KES)"], ["GHS", "سيدي غاني (GHS)"], ["ILS", "شيكل إسرائيلي (ILS)"], ["RUB", "روبل روسي (RUB)"], ["UAH", "هريفنيا أوكراني (UAH)"]];
+  var KEY = "avilton.locale.v1";
+  function read(){ try{ var v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" ? v : {}; }catch(e){ return {}; } }
+  function save(v){ try{ localStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} }
+  function fill(sel, items, cur){
+    if(!sel) return;
+    sel.innerHTML = "";
+    items.forEach(function(it){
+      var o = document.createElement("option");
+      o.value = it[0]; o.textContent = it[1] + "  ·  " + it[0];
+      sel.appendChild(o);
+    });
+    if(cur) sel.value = cur;
+  }
+  var saved = read();
+  var lang = saved.language || "ar", curr = saved.currency || "USD";
+  var langSels = document.querySelectorAll("select[data-v5-lang]");
+  var currSels = document.querySelectorAll("select[data-v5-curr]");
+  langSels.forEach(function(s){ fill(s, LANGS, lang); });
+  currSels.forEach(function(s){ fill(s, CURRS, curr); });
+  /* مزامنة مع حقلي نموذج الإعدادات إن وُجدا (settings.html) */
+  var formLang = document.getElementById("languageSel");
+  var formCurr = document.getElementById("currencySel");
+  function syncForm(){
+    if(formLang && langSels.length){ formLang.value = langSels[0].value; }
+    if(formCurr && currSels.length){ formCurr.value = currSels[0].value; }
+  }
+  function onLangChange(v){
+    lang = v; save({language: lang, currency: curr});
+    langSels.forEach(function(s){ if(s.value !== v) s.value = v; });
+    if(formLang) formLang.value = v;
+    window.dispatchEvent(new CustomEvent("avilton:locale", {detail:{language: lang, currency: curr}}));
+  }
+  function onCurrChange(v){
+    curr = v; save({language: lang, currency: curr});
+    currSels.forEach(function(s){ if(s.value !== v) s.value = v; });
+    if(formCurr) formCurr.value = v;
+    window.dispatchEvent(new CustomEvent("avilton:locale", {detail:{language: lang, currency: curr}}));
+  }
+  langSels.forEach(function(s){ s.addEventListener("change", function(){ onLangChange(s.value); }); });
+  currSels.forEach(function(s){ s.addEventListener("change", function(){ onCurrChange(s.value); }); });
+  if(formLang) formLang.addEventListener("change", function(){ onLangChange(formLang.value); });
+  if(formCurr) formCurr.addEventListener("change", function(){ onCurrChange(formCurr.value); });
+  syncForm();
+})();
+</script>
+
 </body>
 </html>

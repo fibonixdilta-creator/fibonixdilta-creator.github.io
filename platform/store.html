@@ -76,6 +76,153 @@ footer a{color:var(--accent);text-decoration:none}
 *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 .scene-forest{animation:none!important}
 }
+.store-search{margin-top:16px;display:flex;gap:10px}
+.store-search input{flex:1;min-width:0;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(3,13,12,.55);color:var(--text);padding:13px 18px;font:inherit;font-size:.95rem;outline:none;transition:border-color .2s ease}
+.store-search input:focus{border-color:var(--accent)}
+.store-search button{border-radius:999px;border:0;background:var(--accent);color:var(--ink);padding:13px 22px;font:inherit;font-weight:650;cursor:pointer;transition:transform .2s ease}
+.store-search button:active{transform:scale(.97)}
+.search-note{margin-top:10px;color:var(--muted);font-size:.8rem;text-align:center}
+#searchGrid{display:none}
+#searchGrid.show{display:grid}
+</style>
+<style id="v5-theme">
+
+/* ================= Avilton v5 — التصميم الفخم (المعاينة 5: الداكن الفاخر) =================
+   طبقة تجميل فقط فوق CSS الأصلي: لا تمسّ أي وظيفة ولا أي كتلة محمية.
+   حمية الأداء: انتقالات transform/opacity فقط؛ استثناءا المؤسس محفوظان
+   (توهج LED كل 5 ثوانٍ بالألوان الستة + انتقالات الأزرار 0.2s). */
+:root{
+  --v5-gold:#d4af6a; --v5-gold-2:#b98a2f; --v5-gold-soft:rgba(212,175,106,.38);
+  --v5-gold-faint:rgba(212,175,106,.14); --v5-ice:#a9d7f5;
+  --v5-glass:rgba(9,26,23,.58); --v5-glass-strong:rgba(7,20,18,.74);
+  --v5-serif:Georgia,"Times New Roman","Noto Naskh Arabic",serif;
+}
+body{
+  background:
+    linear-gradient(180deg,rgba(2,10,9,.62) 0%,rgba(2,10,9,.72) 55%,rgba(2,10,9,.86) 100%),
+    url("assets/forest.webp") center 30%/cover no-repeat fixed #030d0c;
+}
+.scene-forest{background-image:url("assets/forest.webp")}
+/* عناوين Serif ضخمة — روح المعاينة 5 */
+h1,h2,.q-title,.set-head h1,.wizard-head h2,.gate-card h2{
+  font-family:var(--v5-serif);font-weight:600;letter-spacing:.01em;
+}
+.kpi .num,.ring-value,.counter{font-family:var(--v5-serif);font-weight:600}
+.micro-label{letter-spacing:.28em;color:var(--v5-gold)}
+/* لوحات زجاجية عائمة بحواف ذهبية رفيعة */
+.card,.set-card,.gate-card,.topbar,aside.sidebar,.settings-nav,.wizard,
+.login,.entry,.store-head,.savebar,.settings-link-card,.panel,.state-box{
+  background:var(--v5-glass);
+  border:1px solid var(--v5-gold-soft);
+  border-radius:26px;
+  box-shadow:0 30px 80px rgba(0,0,0,.42),0 10px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.09);
+  backdrop-filter:blur(18px) saturate(1.25);
+  -webkit-backdrop-filter:blur(18px) saturate(1.25);
+}
+.topbar{border-radius:22px}
+.settings-nav{padding:14px}
+.set-card,.gate-card{border-radius:28px}
+/* الشريط الجانبي للإعدادات — تبويبات أوضح بأيقونات ذهبية */
+.tab-btn{border-radius:16px;padding:14px 16px;text-align:start}
+.tab-btn .ic{color:var(--v5-gold);font-size:1.25rem}
+.tab-btn.active{
+  background:linear-gradient(120deg,rgba(212,175,106,.22),rgba(169,215,245,.10));
+  border:1px solid var(--v5-gold-soft);color:#fff;
+}
+.tab-btn.active .ic{color:var(--v5-gold)}
+/* أزرار حبوبية فخمة — الأحجام كما في BUTTON-SPEC (CTA 48px، اللوحة 40px) */
+.btn,.social-btn,.range-btn,.choice,.tmpl-card{
+  border-radius:999px;transition:transform .2s ease,opacity .2s ease,box-shadow .2s ease;
+}
+.btn-lime,.btn-primary,.btn-gold,#saveSettings,#npSubmit,#loginSubmit{
+  background:linear-gradient(135deg,#e8c87e 0%,#d4af6a 45%,#b98a2f 100%);
+  color:#241a05;border:1px solid rgba(255,235,180,.65);
+  box-shadow:0 12px 30px rgba(212,175,106,.35),inset 0 1px 0 rgba(255,255,255,.55);
+  font-weight:700;
+}
+.btn-lime:hover,.btn-primary:hover,.btn-gold:hover{transform:translateY(-2px)}
+.btn-google{background:#fff;color:#1f2328;border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 12px 28px rgba(0,0,0,.30)}
+.btn-apple{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.28)}
+.btn-signup{background:linear-gradient(135deg,#e8c87e,#b98a2f);color:#241a05;font-weight:700;
+  border:1px solid rgba(255,235,180,.65)}
+/* بطاقات KPI زجاجية بأيقونات ذهبية */
+.kpi{padding:22px 22px 18px}
+.kpi .label{color:#e8eef0;font-weight:500}
+.kpi .label .ic,.kpi .kpi-ic,.sl-ic{color:var(--v5-gold)}
+.kpi .num{color:#fff}
+.kpi .sub{color:var(--v5-gold)}
+canvas.spark{display:block}
+/* المعالج: نقاط ذهبية + اختيارات أوضح */
+.steps-dots .dot.active,.steps-dots .dot.done{color:var(--v5-gold);border-color:var(--v5-gold-soft)}
+.choice{border:1px solid rgba(255,255,255,.16)}
+.choice.selected{
+  border:1px solid var(--v5-gold);
+  background:linear-gradient(150deg,rgba(212,175,106,.20),rgba(169,215,245,.10));
+  box-shadow:0 0 22px rgba(212,175,106,.22);
+}
+.choice .ic{color:var(--v5-gold)}
+.progress-fill{background:linear-gradient(90deg,var(--v5-ice),var(--v5-gold))}
+/* الحقول: زجاجية بتركيز ذهبي */
+input,select,textarea{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);
+  border-radius:14px;color:var(--text);
+}
+input:focus,select:focus,textarea:focus{
+  outline:none;border-color:var(--v5-gold);box-shadow:0 0 0 3px rgba(212,175,106,.18);
+}
+select option{background:#0a1a17;color:#f7fbfa}
+label{font-weight:500}
+.field{margin-bottom:20px}
+/* منطقة الرفع + شريط الحفظ + البوابة */
+.savebar{
+  position:sticky;bottom:14px;z-index:30;padding:14px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  background:var(--v5-glass-strong);
+}
+.gate-card{padding:34px 30px}
+.gate-card .logo{
+  border:1px solid var(--v5-gold-soft);color:var(--v5-gold);
+  box-shadow:0 0 26px rgba(212,175,106,.25);
+}
+.brand .mark{
+  border:1px solid var(--v5-gold-soft);color:var(--v5-gold);
+  box-shadow:0 0 18px rgba(212,175,106,.22);
+}
+.brand{font-family:var(--v5-serif);letter-spacing:.02em}
+/* محددا اللغة والعملة في الشريط العلوي */
+.v5-locale{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+.v5-locale select{
+  height:40px;min-height:40px;border-radius:999px;padding:0 12px;
+  background:rgba(255,255,255,.08);border:1px solid var(--v5-gold-soft);
+  color:#f7fbfa;font-size:.85rem;font-weight:500;cursor:pointer;
+  max-width:150px;text-overflow:ellipsis;
+}
+.v5-locale select:hover{border-color:var(--v5-gold)}
+.v5-locale .v5-locale-ic{color:var(--v5-gold);font-size:1rem}
+/* بطاقات المنتجات في المتجر (تُبنى بالـJS) */
+.grid>*{
+  background:var(--v5-glass);border:1px solid var(--v5-gold-soft);border-radius:24px;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+}
+/* الجوال: backdrop-filter مخفف (حمية الأداء) */
+@media (max-width:640px){
+  body{background-attachment:scroll}
+  .card,.set-card,.gate-card,.topbar,aside.sidebar,.settings-nav,.wizard,
+  .login,.entry,.store-head,.savebar,.settings-link-card{
+    backdrop-filter:blur(8px) saturate(1.1);-webkit-backdrop-filter:blur(8px) saturate(1.1);
+    border-radius:20px;
+  }
+  .v5-locale select{max-width:104px;font-size:.78rem}
+  .savebar{flex-direction:column;align-items:stretch;text-align:center}
+}
+/* احترام تقليل الحركة */
+@media (prefers-reduced-motion:reduce){
+  .scene-forest{animation:none}
+  .btn,.social-btn,.range-btn,.choice{transition:none}
+}
+
 </style>
 </head>
 <body>
@@ -84,6 +231,15 @@ footer a{color:var(--accent);text-decoration:none}
   <div class="scene-shade"></div>
 </div>
 <div class="wrap">
+  <div class="topbar v5-store-topbar">
+    <div class="brand"><div class="mark">A</div><div>Avilton ACCC</div></div>
+<div class="v5-locale" role="group" aria-label="اللغة والعملة">
+      <span class="v5-locale-ic" aria-hidden="true">🌐</span>
+      <select data-v5-lang aria-label="اللغة — Language"></select>
+      <span class="v5-locale-ic" aria-hidden="true">$</span>
+      <select data-v5-curr aria-label="العملة — Currency"></select>
+    </div>
+  </div>
   <header class="store-head">
     <img class="store-logo" id="storeLogo" alt="شعار المتجر">
     <div class="store-mark" id="storeMark">A</div>
@@ -91,6 +247,14 @@ footer a{color:var(--accent);text-decoration:none}
     <p class="desc" id="storeDesc"></p>
     <div class="sub-line" id="storeSub"></div>
   </header>
+
+  <!-- ===== Store search (Feature 31, batch F): semantic search box ===== -->
+  <div class="store-search" role="search">
+    <input id="storeSearchInput" type="search" placeholder="ابحث في منتجات المتجر…" aria-label="بحث في منتجات المتجر" autocomplete="off">
+    <button id="storeSearchBtn" type="button">بحث</button>
+  </div>
+  <p class="search-note" id="searchNote" hidden></p>
+  <section class="grid" id="searchGrid" aria-live="polite"></section>
 
   <div class="state-box" id="stateBox">جارٍ جلب بيانات المتجر الحقيقية من منصة Avilton…</div>
   <section class="grid" id="productGrid" aria-live="polite"></section>
@@ -160,7 +324,7 @@ footer a{color:var(--accent);text-decoration:none}
     .then(function(rows){
       if(!rows || !rows.length){
         $("storeName").textContent = "المتجر غير متاح";
-        stateMsg("<b>هذا المتجر غير منشور بعد أو غير موجود.</b><br>واجهة المتجر تعرض المتاجر المنشورة فقط — إن كنت صاحب المتجر، أكمل خطوات النشر من قائمة إعداد لوحة تحكمك ثم عد إلى هذا الرابط.");
+        stateMsg("<b>هذا المتجر غير متاح للعرض حاليًا.</b><br>واجهة المتجر تعرض المتاجر المنشورة فقط — إن كنت صاحب المتجر، أكمل خطوات النشر من قائمة إعداد لوحة تحكمك ثم عد إلى هذا الرابط.");
         return null;
       }
       var store = rows[0];
@@ -241,5 +405,157 @@ footer a{color:var(--accent);text-decoration:none}
   onVis();
 })();
 </script>
+<script>
+/* ===== Store search (Feature 31, batch F): semantic search box.
+   Independent block — touches no existing code. Calls semantic-search
+   (action "search") with the public anon key; silent when the function
+   is not deployed yet (product grid stays as-is). Text-only mode until
+   a BYOK embedding provider is named (no query_embedding sent). */
+(function(){
+  "use strict";
+  var SUPABASE_URL = "https://swboqxfqjrtpvgjlorqw.supabase.co";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
+  var FN_URL = SUPABASE_URL + "/functions/v1/semantic-search";
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function money(cents, currency){ var v = Number(cents || 0) / 100; return v.toLocaleString("en-US", { style: "currency", currency: currency || "USD" }); }
+  function resolveSubdomain(){
+    var q = new URLSearchParams(window.location.search);
+    var s = q.get("s") || q.get("subdomain");
+    if(s) return s.trim().toLowerCase();
+    var seg = window.location.pathname.split("/").filter(Boolean);
+    var i = seg.indexOf("store");
+    if(i !== -1 && seg[i + 1]) return decodeURIComponent(seg[i + 1]).toLowerCase();
+    return "";
+  }
+  var input = $("storeSearchInput"), btn = $("storeSearchBtn"),
+      grid = $("productGrid"), sGrid = $("searchGrid"), note = $("searchNote");
+  if(!input || !grid || !sGrid) return;
+  var sub = resolveSubdomain();
+  if(!sub) return;
+  var storeId = null, timer = null, lastQ = "";
+  function rest(path){
+    return fetch(SUPABASE_URL + "/rest/v1/" + path, { headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + ANON_KEY } })
+      .then(function(res){ if(!res.ok) throw new Error("rest_" + res.status); return res.json(); });
+  }
+  function getStoreId(){
+    if(storeId) return Promise.resolve(storeId);
+    return rest("stores?select=id&subdomain=eq." + encodeURIComponent(sub) + "&status=eq.published&limit=1")
+      .then(function(rows){ storeId = (rows && rows[0]) ? rows[0].id : null; return storeId; });
+  }
+  function render(results){
+    sGrid.innerHTML = "";
+    results.forEach(function(r, i){
+      var card = document.createElement("article");
+      card.className = "p-card";
+      card.style.animationDelay = (Math.min(i, 8) * 0.06) + "s";
+      var cover = document.createElement("div");
+      cover.className = "p-cover";
+      if(r.cover_image_url){ var im = document.createElement("img"); im.src = r.cover_image_url; im.alt = r.title || ""; cover.appendChild(im); }
+      else { cover.textContent = (r.title || "؟").trim().charAt(0) || "؟"; }
+      var body = document.createElement("div");
+      body.className = "p-body";
+      var h = document.createElement("h3"); h.textContent = r.title; body.appendChild(h);
+      var meta = document.createElement("div");
+      meta.className = "p-meta";
+      var price = document.createElement("span");
+      price.className = "p-price";
+      price.textContent = money(r.price_cents, r.currency);
+      var type = document.createElement("span");
+      type.className = "p-type";
+      type.textContent = r.product_type === "physical" ? "ملموس" : "رقمي";
+      meta.appendChild(price); meta.appendChild(type);
+      body.appendChild(meta);
+      card.appendChild(cover); card.appendChild(body);
+      sGrid.appendChild(card);
+    });
+  }
+  function doSearch(q){
+    q = (q || "").trim();
+    if(!q){
+      sGrid.classList.remove("show"); sGrid.innerHTML = "";
+      grid.style.display = ""; note.hidden = true; lastQ = "";
+      return;
+    }
+    if(q === lastQ) return;
+    lastQ = q;
+    getStoreId().then(function(id){
+      if(!id) return null;
+      return fetch(FN_URL, {
+        method: "POST",
+        headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + ANON_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "search", store_id: id, q: q, limit: 8 })
+      }).then(function(res){ if(!res.ok) throw new Error("fn_" + res.status); return res.json(); });
+    }).then(function(data){
+      if(!data || !Array.isArray(data.results)) return;
+      grid.style.display = "none";
+      render(data.results);
+      sGrid.classList.add("show");
+      note.hidden = false;
+      note.textContent = data.results.length ? ("نتائج البحث عن «" + q + "» — " + data.results.length + " منتج") : ("لا نتائج لـ «" + q + "» في هذا المتجر.");
+    }).catch(function(){ /* البحث غير متاح بعد — يبقى عرض المنتجات كما هو */ });
+  }
+  input.addEventListener("input", function(){
+    clearTimeout(timer);
+    timer = setTimeout(function(){ doSearch(input.value); }, 200);
+  });
+  btn.addEventListener("click", function(){ doSearch(input.value); });
+  input.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); doSearch(input.value); } });
+})();
+</script>
+
+<script>
+/* ===== v5 locale bar — محددا اللغة (40) والعملة (50)، يعملان ويُحفظان في localStorage =====
+   مستقل تمامًا عن باقي السكربتات؛ لا يمسّ أي كتلة محمية ولا أي حقل موجود. */
+(function(){
+  "use strict";
+  var LANGS = [["ar", "العربية"], ["en", "English"], ["fr", "Français"], ["es", "Español"], ["de", "Deutsch"], ["it", "Italiano"], ["pt", "Português"], ["ru", "Русский"], ["zh", "中文"], ["ja", "日本語"], ["ko", "한국어"], ["tr", "Türkçe"], ["nl", "Nederlands"], ["sv", "Svenska"], ["da", "Dansk"], ["fi", "Suomi"], ["no", "Norsk"], ["pl", "Polski"], ["uk", "Українська"], ["cs", "Čeština"], ["hu", "Magyar"], ["ro", "Română"], ["el", "Ελληνικά"], ["he", "עברית"], ["hi", "हिन्दी"], ["id", "Bahasa Indonesia"], ["ms", "Bahasa Melayu"], ["vi", "Tiếng Việt"], ["th", "ไทย"], ["fa", "فارسی"], ["ur", "اردو"], ["bn", "বাংলা"], ["ta", "தமிழ்"], ["sw", "Kiswahili"], ["am", "አማርኛ"], ["ha", "Hausa"], ["yo", "Yorùbá"], ["ig", "Igbo"], ["zu", "isiZulu"], ["af", "Afrikaans"]];
+  var CURRS = [["USD", "دولار أمريكي (USD)"], ["EUR", "يورو (EUR)"], ["GBP", "جنيه إسترليني (GBP)"], ["MAD", "درهم مغربي (MAD)"], ["SAR", "ريال سعودي (SAR)"], ["AED", "درهم إماراتي (AED)"], ["KWD", "دينار كويتي (KWD)"], ["QAR", "ريال قطري (QAR)"], ["BHD", "دينار بحريني (BHD)"], ["OMR", "ريال عماني (OMR)"], ["JOD", "دينار أردني (JOD)"], ["EGP", "جنيه مصري (EGP)"], ["TRY", "ليرة تركية (TRY)"], ["JPY", "ين ياباني (JPY)"], ["CNY", "يوان صيني (CNY)"], ["HKD", "دولار هونغ كونغ (HKD)"], ["SGD", "دولار سنغافوري (SGD)"], ["KRW", "وون كوري (KRW)"], ["INR", "روبية هندية (INR)"], ["PKR", "روبية باكستانية (PKR)"], ["BDT", "تاكا بنغلاديشي (BDT)"], ["THB", "بات تايلاندي (THB)"], ["VND", "دونغ فيتنامي (VND)"], ["IDR", "روبية إندونيسية (IDR)"], ["MYR", "رينغيت ماليزي (MYR)"], ["PHP", "بيزو فلبيني (PHP)"], ["AUD", "دولار أسترالي (AUD)"], ["NZD", "دولار نيوزيلندي (NZD)"], ["CAD", "دولار كندي (CAD)"], ["CHF", "فرنك سويسري (CHF)"], ["SEK", "كرونة سويدية (SEK)"], ["NOK", "كرونة نرويجية (NOK)"], ["DKK", "كرونة دنماركية (DKK)"], ["PLN", "زلوتي بولندي (PLN)"], ["CZK", "كرونة تشيكية (CZK)"], ["HUF", "فورنت مجري (HUF)"], ["RON", "ليو روماني (RON)"], ["BRL", "ريال برازيلي (BRL)"], ["MXN", "بيزو مكسيكي (MXN)"], ["ARS", "بيزو أرجنتيني (ARS)"], ["CLP", "بيزو تشيلي (CLP)"], ["COP", "بيزو كولومبي (COP)"], ["PEN", "سول بيروفي (PEN)"], ["ZAR", "راند جنوب أفريقي (ZAR)"], ["NGN", "نايرا نيجيري (NGN)"], ["KES", "شيلينغ كيني (KES)"], ["GHS", "سيدي غاني (GHS)"], ["ILS", "شيكل إسرائيلي (ILS)"], ["RUB", "روبل روسي (RUB)"], ["UAH", "هريفنيا أوكراني (UAH)"]];
+  var KEY = "avilton.locale.v1";
+  function read(){ try{ var v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" ? v : {}; }catch(e){ return {}; } }
+  function save(v){ try{ localStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} }
+  function fill(sel, items, cur){
+    if(!sel) return;
+    sel.innerHTML = "";
+    items.forEach(function(it){
+      var o = document.createElement("option");
+      o.value = it[0]; o.textContent = it[1] + "  ·  " + it[0];
+      sel.appendChild(o);
+    });
+    if(cur) sel.value = cur;
+  }
+  var saved = read();
+  var lang = saved.language || "ar", curr = saved.currency || "USD";
+  var langSels = document.querySelectorAll("select[data-v5-lang]");
+  var currSels = document.querySelectorAll("select[data-v5-curr]");
+  langSels.forEach(function(s){ fill(s, LANGS, lang); });
+  currSels.forEach(function(s){ fill(s, CURRS, curr); });
+  /* مزامنة مع حقلي نموذج الإعدادات إن وُجدا (settings.html) */
+  var formLang = document.getElementById("languageSel");
+  var formCurr = document.getElementById("currencySel");
+  function syncForm(){
+    if(formLang && langSels.length){ formLang.value = langSels[0].value; }
+    if(formCurr && currSels.length){ formCurr.value = currSels[0].value; }
+  }
+  function onLangChange(v){
+    lang = v; save({language: lang, currency: curr});
+    langSels.forEach(function(s){ if(s.value !== v) s.value = v; });
+    if(formLang) formLang.value = v;
+    window.dispatchEvent(new CustomEvent("avilton:locale", {detail:{language: lang, currency: curr}}));
+  }
+  function onCurrChange(v){
+    curr = v; save({language: lang, currency: curr});
+    currSels.forEach(function(s){ if(s.value !== v) s.value = v; });
+    if(formCurr) formCurr.value = v;
+    window.dispatchEvent(new CustomEvent("avilton:locale", {detail:{language: lang, currency: curr}}));
+  }
+  langSels.forEach(function(s){ s.addEventListener("change", function(){ onLangChange(s.value); }); });
+  currSels.forEach(function(s){ s.addEventListener("change", function(){ onCurrChange(s.value); }); });
+  if(formLang) formLang.addEventListener("change", function(){ onLangChange(formLang.value); });
+  if(formCurr) formCurr.addEventListener("change", function(){ onCurrChange(formCurr.value); });
+  syncForm();
+})();
+</script>
+
 </body>
 </html>
