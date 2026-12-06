@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avilton ACCC — وحدة البحث الدلالي (الميزة 31)</title>
+<style>
+  /* وحدة مستقلة بهوية PINEA — زجاج سائل، أزرق جليدي، غابة ثلجية.
+     لا تُدمج في الصفحات الحية الأربع مباشرة؛ الدمج دفعة مخصصة
+     لاحقة (انظر INTEGRATION.md). حركة transform/opacity فقط. */
+  * { box-sizing: border-box; }
+  :root {
+    --ice: #a8d8ff;
+    --ice-deep: #5ea8e8;
+    --ink: #0b1526;
+    --muted: #5b6b82;
+    --glass: rgba(255, 255, 255, 0.55);
+    --glass-strong: rgba(255, 255, 255, 0.72);
+    --border: rgba(255, 255, 255, 0.65);
+    --shadow: 0 18px 50px rgba(11, 21, 38, 0.18);
+  }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    background:
+      linear-gradient(180deg, rgba(10, 25, 45, 0.55), rgba(10, 25, 45, 0.15) 55%, rgba(10, 25, 45, 0.45)),
+      url("../../phase1/assets/forest.webp") center / cover fixed, #0e2233;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 18px 60px; }
+  header.glass {
+    background: var(--glass-strong);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    box-shadow: var(--shadow);
+    padding: 22px 26px;
+  }
+  h1 { margin: 0 0 6px; font-size: 26px; font-weight: 300; letter-spacing: 0.2px; }
+  h1 b { font-weight: 700; color: #0d4d8f; }
+  .sub { color: var(--muted); font-size: 14px; line-height: 1.7; margin: 0; }
+  .card {
+    margin-top: 18px;
+    background: var(--glass);
+    backdrop-filter: blur(16px) saturate(1.3);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .card:hover { transform: translateY(-2px); }
+  h2 { margin: 0 0 14px; font-size: 18px; font-weight: 600; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(13, 77, 143, 0.25);
+    background: rgba(255, 255, 255, 0.85);
+    font: inherit;
+    color: var(--ink);
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--ice-deep); box-shadow: 0 0 0 3px rgba(94, 168, 232, 0.25); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .btn {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 12px 26px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, #7cc0ff, #2f7fd0);
+    box-shadow: 0 10px 26px rgba(47, 127, 208, 0.4);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .btn:hover { transform: translateY(-1px); opacity: 0.94; }
+  .btn.ghost { background: rgba(255, 255, 255, 0.7); color: #0d4d8f; box-shadow: none; border: 1px solid rgba(13, 77, 143, 0.3); }
+  .btn.danger { background: linear-gradient(135deg, #ff9a9a, #d04444); box-shadow: 0 10px 26px rgba(208, 68, 68, 0.35); }
+  .meta { font-size: 13px; color: var(--muted); margin-top: 10px; line-height: 1.7; }
+  .pill {
+    display: inline-block; padding: 2px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; margin-inline-start: 6px;
+  }
+  .pill.text { background: rgba(47, 127, 208, 0.15); color: #0d4d8f; }
+  .pill.semantic { background: rgba(120, 90, 220, 0.15); color: #4b2fb8; }
+  .pill.both { background: rgba(0, 150, 110, 0.15); color: #00694e; }
+  .pill.pin { background: rgba(230, 160, 0, 0.18); color: #8a5d00; }
+  .result {
+    border: 1px solid rgba(13, 77, 143, 0.15);
+    background: rgba(255, 255, 255, 0.65);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-top: 10px;
+  }
+  .result h3 { margin: 0 0 4px; font-size: 16px; }
+  .result p { margin: 4px 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .result .price { font-weight: 700; color: #0d4d8f; font-size: 15px; }
+  .rule {
+    display: flex; gap: 10px; align-items: center; justify-content: space-between;
+    border: 1px solid rgba(13, 77, 143, 0.15);
+    background: rgba(255, 255, 255, 0.65);
+    border-radius: 14px; padding: 10px 14px; margin-top: 8px; font-size: 14px;
+  }
+  .rule small { color: var(--muted); }
+  .error { color: #a11; background: rgba(255, 120, 120, 0.15); border-radius: 12px; padding: 10px 14px; margin-top: 10px; font-size: 14px; }
+  .ok { color: #065; background: rgba(0, 180, 120, 0.14); border-radius: 12px; padding: 10px 14px; margin-top: 10px; font-size: 14px; }
+  .hint { font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+  @media (max-width: 640px) { .row, .row3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="glass">
+    <h1>بحث <b>Avilton</b> الدلالي <span style="font-size:14px;color:var(--muted)">— الميزة 31 · وحدة مستقلة</span></h1>
+    <p class="sub">بحث هجين (نصي + دلالي + قواعد تجارة) داخل متجر واحد — معزول لكل مستأجر.
+    هذه الوحدة مستقلة ولا تُدمج في الصفحات الحية إلا بدفعة دمج مخصصة (INTEGRATION.md).
+    المسار الدلالي يحتاج تضمين استعلام من تكامل BYOK الخاص بالتاجر؛ وبدونه يعمل البحث النصي فقط.</p>
+  </header>
+
+  <section class="card" id="configCard">
+    <h2>1 · الاتصال</h2>
+    <label for="fnUrl">رابط دالة semantic-search (بعد النشر)</label>
+    <input id="fnUrl" type="url" placeholder="https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/semantic-search" dir="ltr">
+    <div class="row">
+      <div>
+        <label for="storeId">معرّف المتجر (store_id)</label>
+        <input id="storeId" type="text" placeholder="UUID المتجر المنشور" dir="ltr">
+      </div>
+      <div>
+        <label for="token">رمز جلسة التاجر (لإدارة القواعد فقط — يُترك فارغًا للبحث العام)</label>
+        <input id="token" type="password" placeholder="Bearer refresh_token" dir="ltr" autocomplete="off">
+      </div>
+    </div>
+    <p class="hint">البحث العام لا يحتاج جلسة. إدارة القواعد والمرادفات والتحليلات تحتاج جلسة مالك/مدير للمتجر نفسه. لا تُحفظ الرموز — تبقى في حقول هذه الصفحة فقط.</p>
+  </section>
+
+  <section class="card" id="searchCard">
+    <h2>2 · البحث</h2>
+    <label for="q">استعلام البحث</label>
+    <input id="q" type="text" placeholder="مثال: زيت أركان" autocomplete="off">
+    <div id="suggestBox" class="meta"></div>
+    <div class="row3">
+      <div>
+        <label for="fType">نوع المنتج</label>
+        <select id="fType">
+          <option value="">الكل</option>
+          <option value="physical">فيزيائي</option>
+          <option value="digital">رقمي</option>
+        </select>
+      </div>
+      <div>
+        <label for="fMin">أدنى سعر (سنتات)</label>
+        <input id="fMin" type="number" min="0" placeholder="0">
+      </div>
+      <div>
+        <label for="fMax">أعلى سعر (سنتات)</label>
+        <input id="fMax" type="number" min="0" placeholder="5000">
+      </div>
+    </div>
+    <label><input id="fStock" type="checkbox" style="width:auto"> متوفر في المخزون فقط</label>
+    <label for="qEmb">تضمين الاستعلام (اختياري — 1536 رقمًا مفصولًا بفواصل، من تكامل BYOK)</label>
+    <textarea id="qEmb" rows="2" placeholder="اتركه فارغًا للبحث النصي فقط" dir="ltr"></textarea>
+    <button class="btn" id="btnSearch">ابحث</button>
+    <button class="btn ghost" id="btnSuggest">اقتراحات</button>
+    <div id="searchMeta" class="meta"></div>
+    <div id="searchError"></div>
+    <div id="results"></div>
+    <p class="hint">النقر على نتيجة يسجّل حدث click مجهول الهوية (بلا بريد ولا IP خام) لقياس صلة البحث.</p>
+  </section>
+
+  <section class="card" id="rulesCard">
+    <h2>3 · قواعد التجارة (تثبيت / رفع / إخفاء / دفن / تحويل)</h2>
+    <p class="hint">تحتاج جلسة مالك/مدير. القاعدة تُطابق الاستعلام نصيًا (احتواء غير حساس لحالة الأحرف) وتُطبَّق حسب الأولوية — الأصغر أولًا.</p>
+    <div class="row">
+      <div>
+        <label for="rType">نوع القاعدة</label>
+        <select id="rType">
+          <option value="pin">تثبيت pin</option>
+          <option value="boost">رفع boost</option>
+          <option value="hide">إخفاء hide</option>
+          <option value="bury">دفن bury</option>
+          <option value="redirect">تحويل redirect</option>
+        </select>
+      </div>
+      <div>
+        <label for="rQuery">نص المطابقة (query_match)</label>
+        <input id="rQuery" type="text" placeholder="مثال: زيت أركان">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="rProduct">معرّف المنتج (product_id — فارغ لقاعدة التحويل)</label>
+        <input id="rProduct" type="text" placeholder="UUID المنتج" dir="ltr">
+      </div>
+      <div>
+        <label for="rPriority">الأولوية (الأصغر أولًا — افتراضي 100)</label>
+        <input id="rPriority" type="number" min="1" value="100">
+      </div>
+    </div>
+    <div class="row3">
+      <div>
+        <label for="rPosition">الموضع (للتثبيت — 1-based)</label>
+        <input id="rPosition" type="number" min="1" placeholder="1">
+      </div>
+      <div>
+        <label for="rBoost">معامل الرفع (للرفع — مثال 1.5)</label>
+        <input id="rBoost" type="number" min="0.1" step="0.1" placeholder="1.5">
+      </div>
+      <div>
+        <label for="rUrl">رابط التحويل (للتحويل — https)</label>
+        <input id="rUrl" type="url" placeholder="https://…" dir="ltr">
+      </div>
+    </div>
+    <button class="btn" id="btnRuleCreate">أضف القاعدة</button>
+    <button class="btn ghost" id="btnRulesList">عرض القواعد</button>
+    <div id="ruleMsg"></div>
+    <div id="rulesList"></div>
+  </section>
+
+  <section class="card" id="synCard">
+    <h2>4 · المرادفات</h2>
+    <div class="row">
+      <div>
+        <label for="sTerm">المصطلح</label>
+        <input id="sTerm" type="text" placeholder="مثال: أركان">
+      </div>
+      <div>
+        <label for="sSyns">المرادفات (مفصولة بفواصل)</label>
+        <input id="sSyns" type="text" placeholder="ارغان, argan, argan oil">
+      </div>
+    </div>
+    <button class="btn" id="btnSynUpsert">حفظ المرادفات</button>
+    <button class="btn ghost" id="btnSynList">عرض المرادفات</button>
+    <div id="synMsg"></div>
+    <div id="synList"></div>
+  </section>
+
+  <section class="card" id="analyticsCard">
+    <h2>5 · تحليلات البحث (30 يومًا — أرقام فقط)</h2>
+    <p class="hint">نصوص الاستعلامات مشفرة بمفتاح المستأجر ولا تُعاد خامًا أبدًا؛ الملخص عددي فقط (هاشات الاستعلامات الأكثر تكرارًا + معدل بلا نتائج).</p>
+    <button class="btn" id="btnAnalytics">عرض الملخص</button>
+    <div id="analyticsOut" class="meta"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+
+  function fnUrl() { return $("fnUrl").value.trim(); }
+  function storeId() { return $("storeId").value.trim(); }
+  function authHeaders() {
+    var t = $("token").value.trim();
+    var h = { "Content-Type": "application/json" };
+    if (t) h["Authorization"] = "Bearer " + t;
+    return h;
+  }
+  function needConfig() {
+    if (!fnUrl()) { $("searchError").innerHTML = '<div class="error">أدخل رابط دالة semantic-search أولًا.</div>'; return false; }
+    if (!storeId()) { $("searchError").innerHTML = '<div class="error">أدخل معرّف المتجر (store_id) أولًا.</div>'; return false; }
+    return true;
+  }
+  async function call(body) {
+    var res = await fetch(fnUrl(), { method: "POST", headers: authHeaders(), body: JSON.stringify(body) });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error((data && data.message_ar) || (data && data.message) || ("HTTP " + res.status));
+    return data;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function viaPill(via) {
+    if (via === "both") return '<span class="pill both">هجين</span>';
+    if (via === "semantic") return '<span class="pill semantic">دلالي</span>';
+    return '<span class="pill text">نصي</span>';
+  }
+
+  var lastSessionId = null;
+  var lastQuery = null;
+
+  $("btnSearch").addEventListener("click", async function () {
+    $("searchError").innerHTML = "";
+    $("results").innerHTML = "";
+    $("searchMeta").textContent = "";
+    if (!needConfig()) return;
+    var body = { action: "search", store_id: storeId(), q: $("q").value };
+    if ($("fType").value) body.product_type = $("fType").value;
+    if ($("fMin").value !== "") body.min_price = parseInt($("fMin").value, 10);
+    if ($("fMax").value !== "") body.max_price = parseInt($("fMax").value, 10);
+    if ($("fStock").checked) body.in_stock = true;
+    var emb = $("qEmb").value.trim();
+    if (emb) {
+      var nums = emb.split(",").map(function (x) { return parseFloat(x.trim()); });
+      if (nums.length !== 1536 || nums.some(function (n) { return !isFinite(n); })) {
+        $("searchError").innerHTML = '<div class="error">تضمين الاستعلام يجب أن يكون 1536 رقمًا.</div>';
+        return;
+      }
+      body.query_embedding = nums;
+    }
+    try {
+      var data = await call(body);
+      if (data.redirect_url) {
+        $("searchMeta").innerHTML = "قاعدة تحويل مطابقة — يُحوَّل إلى: <a href=\"" + esc(data.redirect_url) + "\" target=\"_blank\" rel=\"noopener\">" + esc(data.redirect_url) + "</a>";
+        return;
+      }
+      $("searchMeta").textContent =
+        "الاستعلام: «" + data.query + "» · النتائج: " + data.total +
+        " · الوضع: " + data.mode + " · الزمن: " + data.took_ms + "ms" +
+        " · الجلسة: " + String(data.search_session_id).slice(0, 8) + "…";
+      lastSessionId = data.search_session_id;
+      lastQuery = data.query;
+      if (!data.results || data.results.length === 0) {
+        $("results").innerHTML = '<div class="meta">لا نتائج — جرّب مرادفًا أو أضف قاعدة تجارة.</div>';
+        return;
+      }
+      $("results").innerHTML = data.results.map(function (r) {
+        return '<div class="result"><h3><a href="#" data-click-product="' + esc(r.product_id) + '">' + esc(r.title) + '</a>' + viaPill(r.matched_via) +
+          (r.pinned ? '<span class="pill pin">مثبّت</span>' : "") + '</h3>' +
+          '<p>' + esc(r.product_type) + ' · <span class="price">' + (r.price_cents / 100).toFixed(2) + ' ' + esc(r.currency) + '</span></p>' +
+          '<p>الدرجة: ' + r.score + ' · نصي: ' + (r.score_breakdown.text == null ? "—" : r.score_breakdown.text) +
+          ' · دلالي: ' + (r.score_breakdown.semantic == null ? "—" : r.score_breakdown.semantic) + '</p></div>';
+      }).join("");
+      $("results").querySelectorAll("[data-click-product]").forEach(function (a) {
+        a.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          if (!lastSessionId || !lastQuery) return;
+          call({
+            action: "record_event", store_id: storeId(), event_type: "click",
+            session_id: lastSessionId, query: lastQuery,
+            product_id: a.getAttribute("data-click-product")
+          }).catch(function () { /* تسجيل النقرة best-effort — فشله لا يعطل التصفح */ });
+        });
+      });
+    } catch (e) {
+      $("searchError").innerHTML = '<div class="error">' + esc(e.message) + '</div>';
+    }
+  });
+
+  $("btnSuggest").addEventListener("click", async function () {
+    $("suggestBox").textContent = "";
+    if (!needConfig()) return;
+    try {
+      var data = await call({ action: "suggest", store_id: storeId(), q: $("q").value });
+      $("suggestBox").textContent = data.suggestions.length
+        ? "اقتراحات: " + data.suggestions.join(" · ")
+        : "لا اقتراحات.";
+    } catch (e) {
+      $("suggestBox").textContent = "فشلت الاقتراحات: " + e.message;
+    }
+  });
+
+  $("btnRulesList").addEventListener("click", async function () {
+    $("ruleMsg").innerHTML = "";
+    $("rulesList").innerHTML = "";
+    if (!needConfig()) return;
+    try {
+      var data = await call({ action: "rules_list", store_id: storeId() });
+      if (!data.rules.length) { $("rulesList").innerHTML = '<div class="meta">لا قواعد بعد.</div>'; return; }
+      $("rulesList").innerHTML = data.rules.map(function (r) {
+        return '<div class="rule"><div><b>' + esc(r.rule_type) + '</b> · «' + esc(r.query_match) + '»' +
+          (r.product_id ? ' · منتج: ' + esc(String(r.product_id).slice(0, 8)) + '…' : "") +
+          (r.position ? ' · موضع ' + r.position : "") +
+          (r.boost_factor ? ' · ×' + r.boost_factor : "") +
+          (r.redirect_url ? ' · ← ' + esc(r.redirect_url) : "") +
+          '<br><small>أولوية ' + r.priority + ' · ' + (r.is_active ? "مفعّلة" : "معطّلة") + '</small></div>' +
+          '<button class="btn danger" data-del="' + esc(r.id) + '">حذف ناعم</button></div>';
+      }).join("");
+      $("rulesList").querySelectorAll("[data-del]").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          try {
+            await call({ action: "rules_delete", store_id: storeId(), rule_id: btn.getAttribute("data-del") });
+            $("ruleMsg").innerHTML = '<div class="ok">حُذفت القاعدة (حذف ناعم — بقي سجلها للتدقيق).</div>';
+            $("btnRulesList").click();
+          } catch (e) { $("ruleMsg").innerHTML = '<div class="error">' + esc(e.message) + '</div>'; }
+        });
+      });
+    } catch (e) { $("ruleMsg").innerHTML = '<div class="error">' + esc(e.message) + '</div>'; }
+  });
+
+  $("btnRuleCreate").addEventListener("click", async function () {
+    $("ruleMsg").innerHTML = "";
+    if (!needConfig()) return;
+    var body = {
+      action: "rules_create",
+      store_id: storeId(),
+      rule_type: $("rType").value,
+      query_match: $("rQuery").value,
+      priority: parseInt($("rPriority").value, 10) || 100
+    };
+    if ($("rProduct").value.trim()) body.product_id = $("rProduct").value.trim();
+    if ($("rPosition").value !== "") body.position = parseInt($("rPosition").value, 10);
+    if ($("rBoost").value !== "") body.boost_factor = parseFloat($("rBoost").value);
+    if ($("rUrl").value.trim()) body.redirect_url = $("rUrl").value.trim();
+    try {
+      var data = await call(body);
+      $("ruleMsg").innerHTML = '<div class="ok">أُنشئت القاعدة: ' + esc(data.id) + ' (' + esc(data.rule_type) + ').</div>';
+      $("btnRulesList").click();
+    } catch (e) { $("ruleMsg").innerHTML = '<div class="error">' + esc(e.message) + '</div>'; }
+  });
+
+  $("btnSynList").addEventListener("click", async function () {
+    $("synMsg").innerHTML = "";
+    $("synList").innerHTML = "";
+    if (!needConfig()) return;
+    try {
+      var data = await call({ action: "synonyms_list", store_id: storeId() });
+      $("synList").innerHTML = data.synonyms.length
+        ? data.synonyms.map(function (s) { return '<div class="rule"><div><b>' + esc(s.term) + '</b> ← ' + esc((s.synonyms || []).join(", ")) + '</div></div>'; }).join("")
+        : '<div class="meta">لا مرادفات بعد.</div>';
+    } catch (e) { $("synMsg").innerHTML = '<div class="error">' + esc(e.message) + '</div>'; }
+  });
+
+  $("btnSynUpsert").addEventListener("click", async function () {
+    $("synMsg").innerHTML = "";
+    if (!needConfig()) return;
+    try {
+      await call({
+        action: "synonyms_upsert",
+        store_id: storeId(),
+        term: $("sTerm").value,
+        synonyms: $("sSyns").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean)
+      });
+      $("synMsg").innerHTML = '<div class="ok">حُفظت المرادفات.</div>';
+      $("btnSynList").click();
+    } catch (e) { $("synMsg").innerHTML = '<div class="error">' + esc(e.message) + '</div>'; }
+  });
+
+  $("btnAnalytics").addEventListener("click", async function () {
+    $("analyticsOut").textContent = "";
+    if (!needConfig()) return;
+    try {
+      var data = await call({ action: "analytics_summary", store_id: storeId() });
+      $("analyticsOut").innerHTML =
+        "استعلامات 30 يومًا: <b>" + data.total_queries + "</b> · بلا نتائج: <b>" + data.zero_results +
+        "</b> (" + (data.zero_results_rate * 100).toFixed(1) + "%) · نقرات: <b>" + data.clicks +
+        "</b> · إضافة للسلة من البحث: <b>" + data.add_to_cart_from_search + "</b><br>" +
+        "أكثر الهاشات تكرارًا: " + (data.top_query_hashes || []).map(function (h) { return esc(h.query_hash.slice(0, 10)) + "… (" + h.queries + ")"; }).join(" · ") +
+        "<br><span class=\"hint\">" + esc(data.note || "") + "</span>";
+    } catch (e) { $("analyticsOut").textContent = "فشل التحميل: " + e.message; }
+  });
+})();
+</script>
+</body>
+</html>

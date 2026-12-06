@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avilton ACCC — تقرير الامتثال (قراءة فقط)</title>
+<!--
+  Avilton ACCC — Batch D / Feature 26: لوحة تقرير امتثال مستقلة (قراءة فقط).
+  وحدة مستقلة لا تُدمج مباشرة في الصفحات الحية الأربع؛ نقاط
+  الدمج في INTEGRATION.md. هوية PINEA: زجاج سائل، أزرق جليدي،
+  خلفية غابة ثلجية، حركة transform/opacity فقط.
+  - لا مفاتيح ولا كلمات سر في هذا الملف إطلاقًا.
+  - رابط الدالة وتوكن الجلسة يُدخلان يدويًا في الحقول أدناه
+    ويبقيان في ذاكرة الصفحة فقط (لا يُحفظان في التخزين).
+  - التقرير يعرض نتائج اختبارات تشغيلية فقط — ليست شهادة
+    امتثال، ولا يترتب عليها أي تعويض مالي (إخلاء مسؤولية دائم).
+  - زر «اجمع الآن» لمالك المتجر/مديره فقط، ومرة كل 15 دقيقة.
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #eaf6ff;
+    background:
+      linear-gradient(180deg, rgba(6, 26, 34, .55), rgba(4, 18, 26, .82)),
+      url("../platform/assets/forest.webp") center / cover fixed,
+      #061a22;
+    padding: 24px 16px 48px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  .glass {
+    background: rgba(180, 225, 255, .10);
+    border: 1px solid rgba(190, 230, 255, .28);
+    border-radius: 28px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .18);
+    padding: 22px;
+    margin-bottom: 18px;
+  }
+  h1 { font-size: 28px; font-weight: 200; letter-spacing: .5px; margin: 0 0 6px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 0 0 12px; color: #bfe6ff; }
+  p, label { font-size: 14px; line-height: 1.8; color: #d6eefc; }
+  .muted { color: #9dc4d8; font-size: 13px; }
+  input, select, button {
+    font: inherit; color: #eaf6ff;
+    background: rgba(10, 40, 55, .55);
+    border: 1px solid rgba(190, 230, 255, .30);
+    border-radius: 999px; padding: 10px 16px;
+  }
+  input, select { width: 100%; margin: 4px 0 12px; }
+  input::placeholder { color: #7fa8bd; }
+  button {
+    cursor: pointer; background: rgba(140, 210, 255, .22);
+    border-color: rgba(190, 230, 255, .55); padding: 10px 22px;
+    transition: transform .2s ease, opacity .2s ease;
+  }
+  button:hover { transform: translateY(-1px); opacity: .92; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .summary { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .stat {
+    flex: 1 1 120px; text-align: center; padding: 14px 8px;
+    background: rgba(10, 40, 55, .5); border: 1px solid rgba(190,230,255,.25);
+    border-radius: 20px;
+  }
+  .stat b { display: block; font-size: 26px; font-weight: 200; }
+  .stat span { font-size: 12px; color: #9dc4d8; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: right; padding: 10px 8px; border-bottom: 1px solid rgba(190, 230, 255, .14); vertical-align: top; }
+  th { color: #9dc4d8; font-weight: 600; white-space: nowrap; }
+  td code { font-size: 12px; color: #bfe6ff; word-break: break-all; }
+  .pill { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; border: 1px solid rgba(190,230,255,.4); }
+  .pill.pass { background: rgba(90, 230, 160, .16); }
+  .pill.fail { background: rgba(255, 110, 110, .18); }
+  .pill.inconclusive { background: rgba(255, 210, 90, .15); }
+  .pill.not_applicable { background: rgba(160, 180, 200, .16); }
+  #status { min-height: 22px; }
+  .err { color: #ffb3b3; }
+  .ok { color: #9df0c0; }
+  @media (max-width: 640px) { table, thead, tbody, th, td, tr { display: block; } thead { display: none; } td { border-bottom: none; padding: 4px 0; } td::before { content: attr(data-label) ": "; color: #9dc4d8; } tr { border-bottom: 1px solid rgba(190,230,255,.14); padding: 8px 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="glass">
+    <h1>تقرير الامتثال</h1>
+    <p class="muted">نتائج اختبار تشغيلية غير ملزمة ماليًا؛ لا تشكّل شهادة امتثال ولا التزامًا بتعويض. الأدلة أرقام وإحصاءات فقط — بلا بيانات بطاقات وبلا بيانات شخصية.</p>
+    <label>رابط دالة compliance-evidence</label>
+    <input id="fnUrl" type="url" placeholder="https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/compliance-evidence" dir="ltr">
+    <label>توكن جلسة التاجر (refresh_token)</label>
+    <input id="token" type="password" placeholder="يُدخل يدويًا — يبقى في ذاكرة الصفحة فقط" dir="ltr">
+    <div class="row">
+      <select id="framework" style="max-width:220px">
+        <option value="">كل الأطر</option>
+        <option value="GDPR">GDPR</option>
+        <option value="CCPA">CCPA</option>
+        <option value="PCI_DSS_4_0">PCI DSS 4.0</option>
+        <option value="SOC2_TYPE_II">SOC 2 Type II</option>
+        <option value="ISO_27001">ISO 27001</option>
+      </select>
+      <select id="result" style="max-width:220px">
+        <option value="">كل النتائج</option>
+        <option value="pass">pass</option>
+        <option value="fail">fail</option>
+        <option value="inconclusive">inconclusive</option>
+        <option value="not_applicable">not_applicable</option>
+      </select>
+      <button id="loadBtn">عرض التقرير</button>
+      <button id="verifyBtn">تحقق من السلسلة</button>
+      <button id="collectBtn">اجمع الآن (مرة / 15 دقيقة)</button>
+    </div>
+    <p id="status" class="muted"></p>
+  </div>
+
+  <div class="glass" id="summaryBox" hidden>
+    <h2>الملخص</h2>
+    <div class="summary" id="summary"></div>
+    <p class="muted" id="chainLine"></p>
+  </div>
+
+  <div class="glass" id="resultsBox" hidden>
+    <h2>الضوابط</h2>
+    <table>
+      <thead><tr><th>الضابطة</th><th>الإطار</th><th>النتيجة</th><th>التفصيل</th><th>التقييم</th></tr></thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+  </div>
+
+  <div class="glass">
+    <h2>تصدير حزمة المدقق</h2>
+    <p class="muted">الحزمة دليل تشغيلي لا شهادة رسمية. تُرفض إن كانت سلسلة التجزئة مكسورة. تسليم الرابط الموقّع يتطلب حاوية Storage (خطوة تكامل — انظر INTEGRATION.md).</p>
+    <div class="row">
+      <select id="expFramework" style="max-width:220px">
+        <option value="SOC2_TYPE_II">SOC 2 Type II</option>
+        <option value="GDPR">GDPR</option>
+        <option value="CCPA">CCPA</option>
+        <option value="PCI_DSS_4_0">PCI DSS 4.0</option>
+        <option value="ISO_27001">ISO 27001</option>
+      </select>
+      <input id="expStart" type="date" style="max-width:180px" value="2026-09-01" dir="ltr">
+      <input id="expEnd" type="date" style="max-width:180px" value="2026-11-30" dir="ltr">
+      <button id="exportBtn">طلب التصدير</button>
+    </div>
+    <p id="exportStatus" class="muted"></p>
+  </div>
+</div>
+<script>
+(function () {
+  var fnUrl = document.getElementById("fnUrl");
+  var token = document.getElementById("token");
+  var status = document.getElementById("status");
+  var summaryBox = document.getElementById("summaryBox");
+  var resultsBox = document.getElementById("resultsBox");
+  var summaryEl = document.getElementById("summary");
+  var chainLine = document.getElementById("chainLine");
+  var resultsBody = document.getElementById("resultsBody");
+
+  function setStatus(msg, ok) {
+    status.textContent = msg;
+    status.className = ok === true ? "ok" : ok === false ? "err" : "muted";
+  }
+  async function call(body) {
+    var url = fnUrl.value.trim();
+    var tok = token.value.trim();
+    if (!url || !tok) throw new Error("أدخل رابط الدالة وتوكن الجلسة أولًا.");
+    var res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+      body: JSON.stringify(body),
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error((data.code || res.status) + ": " + (data.message_ar || data.message || "خطأ"));
+    return data;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function renderReport(data) {
+    summaryBox.hidden = false;
+    resultsBox.hidden = false;
+    var s = data.summary || {};
+    summaryEl.innerHTML =
+      "<div class='stat'><b>" + (s.pass || 0) + "</b><span>ناجحة</span></div>" +
+      "<div class='stat'><b>" + (s.fail || 0) + "</b><span>فاشلة</span></div>" +
+      "<div class='stat'><b>" + (s.inconclusive || 0) + "</b><span>غير حاسمة</span></div>" +
+      "<div class='stat'><b>" + (s.not_applicable || 0) + "</b><span>غير منطبقة</span></div>";
+    chainLine.textContent = "سلسلة التجزئة: " + (data.chain_valid ? "سليمة (" + data.chain_entries + " نتيجة)" : "مكسورة — راجع قسم الفحص") + " · حتى: " + (data.as_of || "");
+    resultsBody.innerHTML = (data.results || []).map(function (r) {
+      return "<tr><td data-label='الضابطة'><code>" + esc(r.control_code) + "</code><br>" + esc(r.title || "") + "</td>" +
+        "<td data-label='الإطار'>" + esc(r.framework || "") + "</td>" +
+        "<td data-label='النتيجة'><span class='pill " + esc(r.result) + "'>" + esc(r.result) + "</span></td>" +
+        "<td data-label='التفصيل'><code>" + esc(JSON.stringify(r.detail || {})) + "</code></td>" +
+        "<td data-label='التقييم'>" + esc((r.evaluated_at || "").slice(0, 19).replace("T", " ")) + "<br><code>" + esc((r.evidence_hash || "").slice(0, 12)) + "…</code></td></tr>";
+    }).join("") || "<tr><td colspan='5'>لا نتائج بعد — اجمع الأدلة أولًا.</td></tr>";
+  }
+
+  document.getElementById("loadBtn").addEventListener("click", async function () {
+    setStatus("جارٍ تحميل التقرير…");
+    try {
+      var fw = document.getElementById("framework").value || undefined;
+      var rs = document.getElementById("result").value || undefined;
+      var data = await call({ action: "report", framework: fw, result: rs, limit: 50 });
+      renderReport(data);
+      setStatus("تم تحميل التقرير.", true);
+    } catch (e) { setStatus(e.message, false); }
+  });
+  document.getElementById("verifyBtn").addEventListener("click", async function () {
+    setStatus("جارٍ التحقق من السلسلة…");
+    try {
+      var data = await call({ action: "verify_chain" });
+      setStatus(data.valid ? ("السلسلة سليمة — " + data.entries_count + " نتيجة.") : ("السلسلة مكسورة عند الموضع " + data.broken_at + "."), !!data.valid);
+    } catch (e) { setStatus(e.message, false); }
+  });
+  document.getElementById("collectBtn").addEventListener("click", async function () {
+    setStatus("جارٍ جمع الأدلة وتقييم الضوابط…");
+    try {
+      var data = await call({ action: "collect", trigger: "manual" });
+      setStatus("تم الجمع: " + data.results_written + " نتيجة. الفاشلة الحرجة: " + (data.critical_fails || []).join(", ") + ".", true);
+      var rep = await call({ action: "report", limit: 50 });
+      renderReport(rep);
+    } catch (e) { setStatus(e.message, false); }
+  });
+  document.getElementById("exportBtn").addEventListener("click", async function () {
+    var out = document.getElementById("exportStatus");
+    out.textContent = "جارٍ بناء الحزمة…";
+    try {
+      var data = await call({
+        action: "export",
+        framework_code: document.getElementById("expFramework").value,
+        period_start: document.getElementById("expStart").value,
+        period_end: document.getElementById("expEnd").value,
+      });
+      out.textContent = "معرّف التصدير: " + data.export_id + " · النتائج: " + data.results_count + " · البصمة: " + (data.file_hash || "").slice(0, 16) + "… · " + (data.note || "");
+      out.className = "ok";
+    } catch (e) { out.textContent = e.message; out.className = "err"; }
+  });
+})();
+</script>
+</body>
+</html>

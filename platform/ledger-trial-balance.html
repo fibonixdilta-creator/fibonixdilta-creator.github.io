@@ -1,0 +1,234 @@
+<!doctype html>
+<!-- ============================================================
+Avilton ACCC — Batch E (Feature 11): Ledger — trial balance UI
+واجهة مستقلة (قراءة + تشغيل إجراءات Ledger) — لا تُدمج داخل
+dashboard.html في هذه الدفعة؛ تُفتح كصفحة مستقلة أو برابط من
+اللوحة (انظر INTEGRATION.md §5). هوية PINEA: زجاج سائل، أزرق
+جليدي، خلفية داكنة. لا نشر حي، لا إنفاق.
+الإجراءات تستدعي دالة Edge ledger-post بجلسة التاجر
+(توكن التحديث غير الشفاف من merchant-login / social-session).
+============================================================ -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دفتر الأستاذ — Avilton ACCC</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #eaf6ff;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(125, 211, 252, .22), transparent 60%),
+      radial-gradient(900px 500px at 0% 110%, rgba(56, 189, 248, .14), transparent 55%),
+      linear-gradient(160deg, #06121f 0%, #0a2233 55%, #06121f 100%);
+    padding: 28px 18px 48px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 30px; font-weight: 200; letter-spacing: .02em; margin: 6px 0 4px; }
+  .sub { color: #9fc6dd; font-size: 14px; margin: 0 0 22px; }
+  .glass {
+    background: rgba(255, 255, 255, .07);
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 22px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .18);
+    backdrop-filter: blur(18px);
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  label { display: block; font-size: 13px; color: #bfe3f5; margin: 12px 0 6px; }
+  input, select {
+    width: 100%; padding: 12px 14px; border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    background: rgba(6, 18, 31, .55); color: #eaf6ff; font-size: 15px; outline: none;
+  }
+  input:focus, select:focus { border-color: #7dd3fc; box-shadow: 0 0 0 3px rgba(125, 211, 252, .25); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  button {
+    border: 0; cursor: pointer; font-size: 15px; font-weight: 600;
+    padding: 12px 20px; border-radius: 999px; color: #06202f;
+    background: linear-gradient(135deg, #bae6fd, #7dd3fc);
+    box-shadow: 0 8px 24px rgba(125, 211, 252, .35);
+    transition: transform .2s ease, opacity .2s ease;
+  }
+  button:hover { transform: translateY(-1px); }
+  button.ghost {
+    background: rgba(255, 255, 255, .1); color: #eaf6ff;
+    border: 1px solid rgba(255, 255, 255, .25); box-shadow: none;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+  th, td { padding: 9px 8px; border-bottom: 1px solid rgba(255, 255, 255, .12); text-align: right; }
+  th { color: #9fc6dd; font-weight: 600; }
+  td.num, th.num { text-align: left; font-variant-numeric: tabular-nums; direction: ltr; }
+  .badge {
+    display: inline-block; padding: 3px 12px; border-radius: 999px;
+    font-size: 13px; font-weight: 700;
+  }
+  .badge.ok { background: rgba(74, 222, 128, .18); color: #86efac; border: 1px solid rgba(74, 222, 128, .4); }
+  .badge.bad { background: rgba(248, 113, 113, .16); color: #fca5a5; border: 1px solid rgba(248, 113, 113, .4); }
+  .badge.warn { background: rgba(253, 224, 71, .14); color: #fde68a; border: 1px solid rgba(253, 224, 71, .4); }
+  pre {
+    white-space: pre-wrap; word-break: break-word; font-size: 13px;
+    background: rgba(0, 0, 0, .35); border-radius: 14px; padding: 14px;
+    max-height: 420px; overflow: auto; direction: ltr; text-align: left;
+  }
+  .note { font-size: 13px; color: #9fc6dd; line-height: 1.7; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>دفتر الأستاذ</h1>
+  <p class="sub">ميزان مراجعة · ترحيل القيود · تحقق السلسلة · تسوية — قراءة من دالة <code>ledger-post</code> فقط، بلا أي حركة أموال.</p>
+
+  <div class="glass">
+    <label for="fnUrl">رابط دالة ledger-post</label>
+    <input id="fnUrl" type="url" placeholder="https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/ledger-post" dir="ltr">
+    <label for="token">توكن جلسة التاجر (refresh_token)</label>
+    <input id="token" type="password" placeholder="توكن التحديث غير الشفاف" dir="ltr" autocomplete="off">
+    <div class="row">
+      <div>
+        <label for="currency">العملة</label>
+        <select id="currency"><option>USD</option><option>EUR</option><option>MAD</option></select>
+      </div>
+      <div>
+        <label for="limit">حد دفعة الترحيل</label>
+        <input id="limit" type="number" value="100" min="1" max="100">
+      </div>
+    </div>
+    <div class="btns">
+      <button id="btnTrial">ميزان المراجعة</button>
+      <button id="btnPost" class="ghost">ترحيل الأحداث المعلّقة</button>
+      <button id="btnVerify" class="ghost">تحقق السلسلة</button>
+      <button id="btnRecon" class="ghost">تسوية الشهر الحالي</button>
+    </div>
+    <p class="note">التسوية تقارن Ledger بأحداث domain_events وتبلّغ الفروق فقط — لا تصحّح مالًا تلقائيًا. القيد العكسي (استرداد/Chargeback) يُطلب من دالة ledger-post بإجراء <code>reverse</code> (انظر INTEGRATION.md).</p>
+  </div>
+
+  <div class="glass hidden" id="statusBox">
+    <span id="statusBadge" class="badge ok">—</span>
+    <span id="statusText" class="note"></span>
+  </div>
+
+  <div class="glass hidden" id="trialBox">
+    <h2 style="font-weight:200;margin:0 0 6px">ميزان المراجعة</h2>
+    <div id="trialSummary" class="note"></div>
+    <table id="trialTable">
+      <thead><tr><th>الحساب</th><th>النوع</th><th class="num">مدين (سنت)</th><th class="num">دائن (سنت)</th><th class="num">الرصيد (سنت)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="glass hidden" id="rawBox">
+    <h2 style="font-weight:200;margin:0 0 6px">الرد الخام</h2>
+    <pre id="rawOut"></pre>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var fmt = new Intl.NumberFormat("en-US");
+
+  function showStatus(kind, text) {
+    var box = $("statusBox"), badge = $("statusBadge");
+    box.classList.remove("hidden");
+    badge.className = "badge " + (kind === "ok" ? "ok" : kind === "warn" ? "warn" : "bad");
+    badge.textContent = kind === "ok" ? "ناجح" : kind === "warn" ? "تنبيه" : "خطأ";
+    $("statusText").textContent = " " + text;
+  }
+
+  function showRaw(obj) {
+    $("rawBox").classList.remove("hidden");
+    $("rawOut").textContent = JSON.stringify(obj, null, 2);
+  }
+
+  async function callLedger(action, extra) {
+    var url = $("fnUrl").value.trim();
+    var token = $("token").value.trim();
+    if (!url) { showStatus("bad", "أدخل رابط الدالة أولًا."); return null; }
+    if (!token) { showStatus("bad", "أدخل توكن جلسة التاجر أولًا."); return null; }
+    var body = Object.assign({ action: action }, extra || {});
+    var res;
+    try {
+      res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify(body),
+      });
+    } catch (e) {
+      showStatus("bad", "تعذّر الوصول للدالة: " + e.message);
+      return null;
+    }
+    var data = await res.json().catch(function () { return { code: "invalid_json" }; });
+    showRaw(data);
+    if (!res.ok) {
+      showStatus("bad", (data.code || res.status) + " — " + (data.message_ar || data.message || "خطأ"));
+      return null;
+    }
+    return data;
+  }
+
+  function renderTrial(data) {
+    var box = $("trialBox");
+    box.classList.remove("hidden");
+    var balanced = data.balanced === true;
+    $("trialSummary").innerHTML =
+      "العملة: <b>" + data.currency + "</b> · إجمالي المدين: <b>" + fmt.format(data.total_debit_cents) + "</b> سنت · " +
+      "إجمالي الدائن: <b>" + fmt.format(data.total_credit_cents) + "</b> سنت · " +
+      (balanced ? "الميزان <b>متوازن</b>." : "الميزان <b>غير متوازن — حادثة من الدرجة الأولى</b>.");
+    var tbody = document.querySelector("#trialTable tbody");
+    tbody.innerHTML = "";
+    (data.accounts || []).forEach(function (a) {
+      var tr = document.createElement("tr");
+      [a.code + " — " + a.name, a.type, a.debit_cents, a.credit_cents, a.balance_cents].forEach(function (v, i) {
+        var td = document.createElement("td");
+        td.textContent = i >= 2 ? fmt.format(v) : v;
+        if (i >= 2) td.className = "num";
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  $("btnTrial").addEventListener("click", async function () {
+    var data = await callLedger("trial_balance", { currency: $("currency").value });
+    if (!data) return;
+    renderTrial(data);
+    showStatus(data.balanced ? "ok" : "bad", data.balanced ? "ميزان متوازن." : "ميزان غير متوازن — راجع قسم الفحص فورًا.");
+  });
+
+  $("btnPost").addEventListener("click", async function () {
+    var limit = parseInt($("limit").value, 10) || 100;
+    var data = await callLedger("post", { limit: limit });
+    if (!data) return;
+    showStatus(data.failed && data.failed.length ? "warn" : "ok",
+      "عولج " + data.processed + " حدثًا · رُحّل " + data.posted + " قيدًا · فشل " + (data.failed ? data.failed.length : 0) + ".");
+  });
+
+  $("btnVerify").addEventListener("click", async function () {
+    var data = await callLedger("verify", {});
+    if (!data) return;
+    showStatus(data.valid ? "ok" : "bad",
+      data.valid ? ("سلسلة التجزئة سليمة (" + data.entries_count + " قيدًا).") : ("سلسلة مكسورة عند القيد " + data.first_bad_entry_number + " — أوقف الترحيل وبلّغ فورًا."));
+  });
+
+  $("btnRecon").addEventListener("click", async function () {
+    var now = new Date();
+    var start = now.toISOString().slice(0, 7) + "-01";
+    var end = now.toISOString().slice(0, 10);
+    var data = await callLedger("reconcile", { period_start: start, period_end: end });
+    if (!data) return;
+    showStatus(data.status === "matched" ? "ok" : "warn",
+      data.status === "matched"
+        ? ("تسوية مطابقة للفترة " + start + " → " + end + ".")
+        : ("فروق في التسوية: مبيعات " + data.sales_difference_cents + " سنت، استردادات " + data.refunds_difference_cents + " سنت — بقيت مفتوحة للمراجعة البشرية."));
+  });
+})();
+</script>
+</body>
+</html>

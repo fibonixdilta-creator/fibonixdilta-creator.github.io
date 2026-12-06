@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avilton ACCC — مفاتيح التشفير (BYOK)</title>
+<!--
+  Avilton ACCC — Batch D / Feature 4: واجهة إدارة مفاتيح مستقلة.
+  وحدة مستقلة لا تُدمج مباشرة في الصفحات الحية الأربع؛ نقاط
+  الدمج في INTEGRATION.md. هوية PINEA: زجاج سائل، أزرق جليدي،
+  خلفية غابة ثلجية، حركة transform/opacity فقط.
+  - لا مفاتيح ولا كلمات سر في هذا الملف إطلاقًا. المفتاح الخام
+    لا يظهر أبدًا — الواجهة تعرض البيانات الوصفية فقط.
+  - رابط الدالة وتوكن الجلسة يُدخلان يدويًا ويبقيان في ذاكرة
+    الصفحة فقط (لا يُحفظان في التخزين).
+  - الإبطال يجعل الحقول المشفرة غير قابلة للقراءة فورًا، والتدمير
+    نهائي (Crypto-Shredding) بلا تعويض — التأكيد بكتابة معرّف
+    المفتاح حرفيًا، والتدمير يتطلب تأكيدًا إضافيًا.
+  - فك تشفير حقول BYOK غير ممكن خادميًا (المنصة لا تملك KEK
+    التاجر) — يُرفض صراحة من الدالة.
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #eaf6ff;
+    background:
+      linear-gradient(180deg, rgba(6, 26, 34, .55), rgba(4, 18, 26, .82)),
+      url("../platform/assets/forest.webp") center / cover fixed,
+      #061a22;
+    padding: 24px 16px 48px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  .glass {
+    background: rgba(180, 225, 255, .10);
+    border: 1px solid rgba(190, 230, 255, .28);
+    border-radius: 28px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .18);
+    padding: 22px;
+    margin-bottom: 18px;
+  }
+  h1 { font-size: 28px; font-weight: 200; letter-spacing: .5px; margin: 0 0 6px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 0 0 12px; color: #bfe6ff; }
+  p, label { font-size: 14px; line-height: 1.8; color: #d6eefc; }
+  .muted { color: #9dc4d8; font-size: 13px; }
+  .warn { color: #ffd9a0; font-size: 13px; }
+  input, select, button, textarea {
+    font: inherit; color: #eaf6ff;
+    background: rgba(10, 40, 55, .55);
+    border: 1px solid rgba(190, 230, 255, .30);
+    border-radius: 999px; padding: 10px 16px;
+  }
+  textarea { border-radius: 20px; }
+  input, select, textarea { width: 100%; margin: 4px 0 12px; }
+  input::placeholder, textarea::placeholder { color: #7fa8bd; }
+  button {
+    cursor: pointer; background: rgba(140, 210, 255, .22);
+    border-color: rgba(190, 230, 255, .55); padding: 10px 22px;
+    transition: transform .2s ease, opacity .2s ease;
+  }
+  button:hover { transform: translateY(-1px); opacity: .92; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  button.danger { background: rgba(255, 120, 120, .18); border-color: rgba(255, 170, 170, .5); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: right; padding: 10px 8px; border-bottom: 1px solid rgba(190, 230, 255, .14); vertical-align: top; }
+  th { color: #9dc4d8; font-weight: 600; white-space: nowrap; }
+  td code { font-size: 12px; color: #bfe6ff; word-break: break-all; }
+  .pill { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; border: 1px solid rgba(190,230,255,.4); }
+  .pill.active { background: rgba(90, 230, 160, .16); }
+  .pill.rotating { background: rgba(255, 210, 90, .15); }
+  .pill.revoked { background: rgba(255, 150, 90, .16); }
+  .pill.destroyed { background: rgba(255, 110, 110, .18); }
+  #status, #logStatus { min-height: 22px; }
+  .err { color: #ffb3b3; }
+  .ok { color: #9df0c0; }
+  @media (max-width: 640px) { table, thead, tbody, th, td, tr { display: block; } thead { display: none; } td { border-bottom: none; padding: 4px 0; } td::before { content: attr(data-label) ": "; color: #9dc4d8; } tr { border-bottom: 1px solid rgba(190,230,255,.14); padding: 8px 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="glass">
+    <h1>مفاتيح التشفير</h1>
+    <p class="muted">مفتاح AES-256-GCM لكل مستأجر. المفتاح الخام لا يُحفظ ولا يظهر أبدًا — البيانات الوصفية فقط. الإبطال يوقف فك التشفير فورًا (قابل للتراجع 24 ساعة)؛ التدمير نهائي بلا تعويض.</p>
+    <label>رابط دالة tenant-keys</label>
+    <input id="fnUrl" type="url" placeholder="https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/tenant-keys" dir="ltr">
+    <label>توكن جلسة التاجر (refresh_token) — مالك/مدير فقط</label>
+    <input id="token" type="password" placeholder="يُدخل يدويًا — يبقى في ذاكرة الصفحة فقط" dir="ltr">
+    <div class="row">
+      <button id="listBtn">عرض مفاتيحي</button>
+      <button id="createBtn">إنشاء مفتاح مُدار</button>
+      <button id="logsBtn">سجل الوصول</button>
+    </div>
+    <p id="status" class="muted"></p>
+  </div>
+
+  <div class="glass" id="keysBox" hidden>
+    <h2>مفاتيحي</h2>
+    <table>
+      <thead><tr><th>المفتاح</th><th>النوع</th><th>الإصدار</th><th>الحالة</th><th>أُنشئ</th></tr></thead>
+      <tbody id="keysBody"></tbody>
+    </table>
+  </div>
+
+  <div class="glass">
+    <h2>إحضار مفتاح BYOK</h2>
+    <p class="warn">أرسل DEK مغلَّفًا بـ KEK الخاص بك فقط — KEK الخام لا يغادر جهازك أبدًا، وفقدانه غير قابل للاسترداد وبلا تعويض. فك تشفير حقول BYOK غير ممكن خادميًا.</p>
+    <label>معرّف KEK الخاص بك</label>
+    <input id="kekId" type="text" placeholder="merchant-kek-2026-01" dir="ltr">
+    <label>DEK المغلَّف (مغلف v1)</label>
+    <textarea id="wrappedDek" rows="3" placeholder="v1.… (base64url)" dir="ltr"></textarea>
+    <label>بصمة KEK (SHA-256 hex — 64 حرفًا)</label>
+    <input id="kekFp" type="text" placeholder="…" dir="ltr">
+    <label><input type="checkbox" id="byokAck" style="width:auto"> أفهم أن فقدان KEK الخاص بي غير قابل للاسترداد نهائيًا</label>
+    <div class="row"><button id="byokBtn">إحضار مفتاح BYOK</button></div>
+    <p id="byokStatus" class="muted"></p>
+  </div>
+
+  <div class="glass">
+    <h2>تدوير / إبطال / إعادة تفعيل / تدمير</h2>
+    <label>معرّف المفتاح</label>
+    <input id="keyId" type="text" placeholder="dek-v1-ab12" dir="ltr">
+    <label>السبب (مطلوب للإبطال والتدمير)</label>
+    <input id="reason" type="text" placeholder="key_compromise_suspected">
+    <label>التأكيد — اكتب معرّف المفتاح حرفيًا</label>
+    <input id="confirm" type="text" placeholder="dek-v1-ab12" dir="ltr">
+    <label><input type="checkbox" id="destroyAck" style="width:auto"> أفهم أن التدمير نهائي (Crypto-Shredding) وبلا تعويض</label>
+    <div class="row">
+      <button id="rotateBtn">تدوير</button>
+      <button id="revokeBtn" class="danger">إبطال</button>
+      <button id="reactivateBtn">إعادة تفعيل</button>
+      <button id="destroyBtn" class="danger">تدمير نهائي</button>
+    </div>
+    <p id="opStatus" class="muted"></p>
+  </div>
+
+  <div class="glass">
+    <h2>تشفير / فك حقل (تجريبي — مفاتيح مُدارة فقط)</h2>
+    <p class="muted">بيانات البطاقات مرفوضة هنا — تبقى في Stripe. النص الصريح حتى 4096 حرفًا.</p>
+    <label>النص الصريح أو المغلف</label>
+    <textarea id="fieldText" rows="3" dir="ltr"></textarea>
+    <div class="row">
+      <button id="encBtn">تشفير</button>
+      <button id="decBtn">فك تشفير</button>
+    </div>
+    <p id="fieldOut" class="muted"></p>
+  </div>
+
+  <div class="glass" id="logsBox" hidden>
+    <h2>سجل الوصول (Append-Only)</h2>
+    <table>
+      <thead><tr><th>المفتاح</th><th>العملية</th><th>الفاعل</th><th>الدالة</th><th>النتيجة</th><th>الوقت</th></tr></thead>
+      <tbody id="logsBody"></tbody>
+    </table>
+    <p id="logStatus" class="muted"></p>
+  </div>
+</div>
+<script>
+(function () {
+  var fnUrl = document.getElementById("fnUrl");
+  var token = document.getElementById("token");
+  function setStatus(id, msg, ok) {
+    var el = document.getElementById(id);
+    el.textContent = msg;
+    el.className = ok === true ? "ok" : ok === false ? "err" : "muted";
+  }
+  async function call(body) {
+    var url = fnUrl.value.trim();
+    var tok = token.value.trim();
+    if (!url || !tok) throw new Error("أدخل رابط الدالة وتوكن الجلسة أولًا.");
+    var res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+      body: JSON.stringify(body),
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error((data.code || res.status) + ": " + (data.message_ar || data.message || "خطأ"));
+    return data;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  async function refreshKeys() {
+    var data = await call({ action: "list" });
+    document.getElementById("keysBox").hidden = false;
+    document.getElementById("keysBody").innerHTML = (data.keys || []).map(function (k) {
+      return "<tr><td data-label='المفتاح'><code>" + esc(k.key_id) + "</code><br><span class='muted'>" + esc(k.kek_id) + " · " + esc(k.kek_provider) + "</span></td>" +
+        "<td data-label='النوع'>" + esc(k.key_type) + "</td>" +
+        "<td data-label='الإصدار'>" + esc(k.version) + "</td>" +
+        "<td data-label='الحالة'><span class='pill " + esc(k.status) + "'>" + esc(k.status) + "</span></td>" +
+        "<td data-label='أُنشئ'>" + esc((k.created_at || "").slice(0, 19).replace("T", " ")) + "</td></tr>";
+    }).join("") || "<tr><td colspan='5'>لا مفاتيح بعد — أنشئ مفتاحًا مُدارًا أو أحضر BYOK.</td></tr>";
+    return data;
+  }
+  document.getElementById("listBtn").addEventListener("click", async function () {
+    setStatus("status", "جارٍ التحميل…");
+    try { await refreshKeys(); setStatus("status", "تم التحميل.", true); }
+    catch (e) { setStatus("status", e.message, false); }
+  });
+  document.getElementById("createBtn").addEventListener("click", async function () {
+    setStatus("status", "جارٍ إنشاء مفتاح مُدار…");
+    try {
+      var data = await call({ action: "create" });
+      await refreshKeys();
+      setStatus("status", "أُنشئ المفتاح " + data.key_id + " (إصدار " + data.version + ").", true);
+    } catch (e) { setStatus("status", e.message, false); }
+  });
+  document.getElementById("byokBtn").addEventListener("click", async function () {
+    setStatus("byokStatus", "جارٍ إحضار مفتاح BYOK…");
+    try {
+      var data = await call({
+        action: "byok_enroll",
+        kek_id: document.getElementById("kekId").value.trim(),
+        wrapped_dek: document.getElementById("wrappedDek").value.trim(),
+        kek_fingerprint: document.getElementById("kekFp").value.trim(),
+        byok_acknowledged: document.getElementById("byokAck").checked,
+      });
+      await refreshKeys();
+      setStatus("byokStatus", "أُحضر المفتاح " + data.key_id + ". " + (data.warning || ""), true);
+    } catch (e) { setStatus("byokStatus", e.message, false); }
+  });
+  function keyOp(action) {
+    return async function () {
+      setStatus("opStatus", "جارٍ التنفيذ…");
+      try {
+        var body = { action: action, key_id: document.getElementById("keyId").value.trim() };
+        if (action === "revoke" || action === "destroy") {
+          body.reason = document.getElementById("reason").value.trim();
+          body.confirm = document.getElementById("confirm").value.trim();
+        }
+        if (action === "destroy") body.destroy_acknowledged = document.getElementById("destroyAck").checked;
+        var data = await call(body);
+        await refreshKeys();
+        setStatus("opStatus", JSON.stringify(data), true);
+      } catch (e) { setStatus("opStatus", e.message, false); }
+    };
+  }
+  document.getElementById("rotateBtn").addEventListener("click", keyOp("rotate"));
+  document.getElementById("revokeBtn").addEventListener("click", keyOp("revoke"));
+  document.getElementById("reactivateBtn").addEventListener("click", keyOp("reactivate"));
+  document.getElementById("destroyBtn").addEventListener("click", keyOp("destroy"));
+  document.getElementById("encBtn").addEventListener("click", async function () {
+    setStatus("fieldOut", "جارٍ التشفير…");
+    try {
+      var data = await call({ action: "encrypt", plaintext: document.getElementById("fieldText").value });
+      setStatus("fieldOut", "المغلف (" + data.key_id + "): " + data.envelope, true);
+    } catch (e) { setStatus("fieldOut", e.message, false); }
+  });
+  document.getElementById("decBtn").addEventListener("click", async function () {
+    setStatus("fieldOut", "جارٍ فك التشفير…");
+    try {
+      var data = await call({ action: "decrypt", envelope: document.getElementById("fieldText").value.trim(), key_id: document.getElementById("keyId").value.trim() || undefined });
+      setStatus("fieldOut", "النص (" + data.key_id + "): " + data.plaintext, true);
+    } catch (e) { setStatus("fieldOut", e.message, false); }
+  });
+  document.getElementById("logsBtn").addEventListener("click", async function () {
+    setStatus("logStatus", "جارٍ تحميل سجل الوصول…");
+    try {
+      var data = await call({ action: "access_logs", limit: 50 });
+      document.getElementById("logsBox").hidden = false;
+      document.getElementById("logsBody").innerHTML = (data.logs || []).map(function (l) {
+        return "<tr><td data-label='المفتاح'><code>" + esc(l.key_id) + "</code></td>" +
+          "<td data-label='العملية'>" + esc(l.operation) + "</td>" +
+          "<td data-label='الفاعل'>" + esc(l.actor_type) + "</td>" +
+          "<td data-label='الدالة'>" + esc(l.function_name) + "</td>" +
+          "<td data-label='النتيجة'>" + (l.success ? "نجاح" : "فشل: " + esc(l.failure_reason || "")) + "</td>" +
+          "<td data-label='الوقت'>" + esc((l.created_at || "").slice(0, 19).replace("T", " ")) + "</td></tr>";
+      }).join("") || "<tr><td colspan='6'>لا عمليات مسجلة بعد.</td></tr>";
+      setStatus("logStatus", "تم التحميل.", true);
+    } catch (e) { setStatus("logStatus", e.message, false); }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<!-- ============================================================
+Avilton ACCC — Batch G (الميزة 32): واجهة إدارة اشتراكات مستقلة
+Standalone — لا تُدمج في الصفحات الحية الأربع في هذه الدفعة؛
+الدمج دفعة لاحقة بفحص مستقل (INTEGRATION.md §3).
+هوية PINEA: زجاج سائل، أزرق جليدي، حركة transform/opacity فقط.
+تعمل وحدها بإدخال يدوي لرابط الدالة وتوكن الجلسة (كـ E/ui).
+لا مفاتيح ولا كلمات سر في الملف أبدًا.
+============================================================ -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة الاشتراكات — Avilton ACCC</title>
+<style>
+  :root {
+    --ice: #a8d8ff; --ice-deep: #5aa9e6; --ink: #0b1526; --muted: #5b6b82;
+    --glass: rgba(255,255,255,.55); --glass-border: rgba(255,255,255,.7);
+    --danger: #b3261e; --ok: #137a4b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: linear-gradient(160deg, #0e2a47 0%, #123f63 45%, #0a1f33 100%);
+    min-height: 100vh; padding: 24px;
+  }
+  .shell { max-width: 1080px; margin: 0 auto; }
+  .card {
+    background: var(--glass); border: 1px solid var(--glass-border);
+    border-radius: 28px; padding: 22px; margin-bottom: 18px;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 18px 50px rgba(0,0,0,.25);
+  }
+  h1 { color: #fff; font-size: 30px; font-weight: 300; margin: 4px 0 2px; letter-spacing: .5px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  p.sub { color: #cfe6ff; margin: 0 0 18px; }
+  p.note { color: var(--muted); font-size: 13px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select {
+    width: 100%; padding: 11px 13px; border-radius: 14px;
+    border: 1px solid rgba(11,21,38,.18); background: rgba(255,255,255,.85);
+    font: inherit; color: var(--ink);
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  button {
+    border: 0; border-radius: 999px; padding: 12px 22px; font: inherit;
+    font-weight: 600; cursor: pointer; background: var(--ice-deep); color: #fff;
+    transition: transform .2s ease, opacity .2s ease;
+  }
+  button:hover { transform: translateY(-1px); opacity: .92; }
+  button.ghost { background: rgba(255,255,255,.7); color: var(--ink); border: 1px solid rgba(11,21,38,.15); }
+  button.danger { background: var(--danger); }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: right; padding: 9px 8px; border-bottom: 1px solid rgba(11,21,38,.1); }
+  th { color: var(--muted); font-weight: 600; }
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; background: var(--ice); }
+  .badge.warn { background: #ffe1a8; }
+  .badge.bad { background: #ffc9c4; color: var(--danger); }
+  .badge.ok { background: #bfe8cf; color: var(--ok); }
+  #log { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 12.5px; background: rgba(11,21,38,.85); color: #cfe6ff; border-radius: 16px; padding: 14px; max-height: 260px; overflow: auto; }
+  @media (max-width: 640px) { .row, .row3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <h1>إدارة الاشتراكات</h1>
+  <p class="sub">Avilton ACCC — الميزة 32 · خطط، اشتراكات، فواتير متكررة، تحصيل Dunning · رسم التجديد 3$ ويُسترد عند الاسترداد</p>
+
+  <div class="card">
+    <h2>الاتصال بالدالة</h2>
+    <label>رابط دالة subscriptions</label>
+    <input id="fnUrl" type="url" placeholder="https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/subscriptions">
+    <label>توكن جلسة التاجر (Bearer)</label>
+    <input id="token" type="password" placeholder="توكن الجلسة من merchant-login — لا يُحفظ ولا يُرسل إلا للدالة">
+    <label>معرّف المتجر store_id</label>
+    <input id="storeId" type="text" placeholder="UUID المتجر">
+    <p class="note">واجهة مستقلة: الدمج في لوحة التاجر دفعة لاحقة. لا تُرسل أي سعر من هنا — الأسعار من قاعدة البيانات فقط.</p>
+  </div>
+
+  <div class="card">
+    <h2>خطة جديدة</h2>
+    <div class="row3">
+      <div><label>المنتج product_id</label><input id="planProduct" type="text" placeholder="UUID المنتج المنشور"></div>
+      <div><label>اسم الخطة</label><input id="planName" type="text" placeholder="شهري"></div>
+      <div><label>السعر (سنت)</label><input id="planPrice" type="number" min="0" value="1999"></div>
+    </div>
+    <div class="row3">
+      <div><label>الدورة</label>
+        <select id="planInterval"><option value="month">شهري</option><option value="week">أسبوعي</option><option value="year">سنوي</option></select>
+      </div>
+      <div><label>عدد مرات الدورة</label><input id="planCount" type="number" min="1" value="1"></div>
+      <div><label>تجريبي (أيام، 0–90)</label><input id="planTrial" type="number" min="0" max="90" value="7"></div>
+    </div>
+    <div class="toolbar">
+      <button id="btnPlan">إنشاء الخطة</button>
+      <button class="ghost" id="btnPlans">عرض الخطط</button>
+      <button class="ghost" id="btnSubs">عرض الاشتراكات</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>الخطط</h2>
+    <div id="plans"><p class="note">لا خطط معروضة بعد.</p></div>
+  </div>
+
+  <div class="card">
+    <h2>الاشتراكات</h2>
+    <div class="row">
+      <div><label>اشتراك جديد — الخطة plan_id</label><input id="subPlan" type="text" placeholder="UUID الخطة"></div>
+      <div><label>بريد المشتري</label><input id="subEmail" type="email" placeholder="buyer@example.com"></div>
+    </div>
+    <div class="toolbar">
+      <button id="btnSub">إنشاء اشتراك</button>
+      <button class="ghost" id="btnInvoices">فواتير الاشتراك المحدد</button>
+      <button class="ghost" id="btnDunning">محاولات التحصيل</button>
+    </div>
+    <div id="subs" style="margin-top:14px"><p class="note">لا اشتراكات معروضة بعد.</p></div>
+  </div>
+
+  <div class="card">
+    <h2>إيقاف / استئناف / إلغاء</h2>
+    <label>معرّف الاشتراك subscription_id</label>
+    <input id="targetSub" type="text" placeholder="UUID الاشتراك">
+    <div class="toolbar">
+      <button id="btnPause">إيقاف مؤقت</button>
+      <button class="ghost" id="btnResume">استئناف</button>
+      <button class="danger" id="btnCancel">إلغاء في نهاية الدورة</button>
+      <button class="ghost" id="btnTick">تقدّم التحصيل (Dunning tick)</button>
+    </div>
+    <p class="note">الإيقاف لا يولّد فواتير جديدة؛ الاستئناف بلا فوترة بأثر رجعي؛ الإلغاء في نهاية الدورة يبقي الوصول حتى نهايتها. إيقاف التحصيل (Kill Switch 'dunning') لا يلغي أي اشتراك تلقائيًا.</p>
+  </div>
+
+  <div class="card">
+    <h2>حاسبة رسم الاسترداد — «لا بيع، لا رسم»</h2>
+    <div class="row">
+      <div><label>المبلغ المسترد (سنت)</label><input id="refAmount" type="number" min="0" value="4000"></div>
+      <div><label>إجمالي دفعة التجديد (سنت)</label><input id="refTotal" type="number" min="1" value="10000"></div>
+    </div>
+    <div class="toolbar"><button id="btnFee">احسب الرسم المسترد</button></div>
+    <p class="note" id="feeOut">مثال: استرداد 4000 من 10000 → رسم مسترد 120 سنتًا. رسم معالجة Stripe لا يُسترد.</p>
+  </div>
+
+  <div class="card">
+    <h2>السجل</h2>
+    <div id="log">جاهز.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function log(msg) {
+    var el = $("log");
+    el.textContent += "\n" + new Date().toISOString() + "  " + msg;
+    el.scrollTop = el.scrollHeight;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  async function call(action, extra) {
+    var url = $("fnUrl").value.trim();
+    var token = $("token").value.trim();
+    if (!url || !token) { log("يلزم رابط الدالة وتوكن الجلسة أولًا."); return null; }
+    var body = Object.assign({ action: action }, extra || {});
+    var res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify(body),
+    });
+    var data = await res.json().catch(function () { return {}; });
+    log(action + " → HTTP " + res.status + " " + JSON.stringify(data).slice(0, 600));
+    if (!res.ok) return null;
+    return data;
+  }
+  function badge(status) {
+    var cls = status === "active" || status === "paid" ? "ok" : (status === "past_due" || status === "payment_failed" ? "bad" : (status === "trialing" ? "warn" : ""));
+    return '<span class="badge ' + cls + '">' + esc(status) + "</span>";
+  }
+  $("btnPlans").onclick = async function () {
+    var data = await call("list_plans", { store_id: $("storeId").value.trim() });
+    if (!data) return;
+    var rows = (data.plans || []).map(function (p) {
+      return "<tr><td>" + esc(p.name) + "</td><td>" + esc(p.price_cents) + " سنت</td><td>" + esc(p.interval) + " × " + esc(p.interval_count) + "</td><td>" + esc(p.trial_days) + " يوم</td><td>" + badge(p.status) + "</td><td><button class='ghost' data-plan='" + esc(p.id) + "' data-name='" + esc(p.name) + "'>أرشفة</button></td></tr>";
+    }).join("");
+    $("plans").innerHTML = rows ? "<table><tr><th>الخطة</th><th>السعر</th><th>الدورة</th><th>تجريبي</th><th>الحالة</th><th></th></tr>" + rows + "</table>" : "<p class='note'>لا خطط بعد.</p>";
+    $("plans").querySelectorAll("[data-plan]").forEach(function (b) {
+      b.onclick = async function () {
+        await call("archive_plan", { plan_id: b.getAttribute("data-plan") });
+        $("btnPlans").click();
+      };
+    });
+  };
+  $("btnPlan").onclick = async function () {
+    var data = await call("create_plan", {
+      store_id: $("storeId").value.trim(),
+      product_id: $("planProduct").value.trim(),
+      name: $("planName").value.trim(),
+      price_cents: parseInt($("planPrice").value, 10),
+      interval: $("planInterval").value,
+      interval_count: parseInt($("planCount").value, 10),
+      trial_days: parseInt($("planTrial").value, 10),
+    });
+    if (data) $("btnPlans").click();
+  };
+  $("btnSubs").onclick = async function () {
+    var data = await call("list_subscriptions", { store_id: $("storeId").value.trim() });
+    if (!data) return;
+    var rows = (data.subscriptions || []).map(function (s) {
+      return "<tr><td>" + esc(s.id.slice(0, 8)) + "…</td><td>" + badge(s.status) + "</td><td>" + esc(s.current_period_end ? s.current_period_end.slice(0, 10) : "—") + "</td><td>" + (s.access_suspended ? "موقوف" : "—") + "</td><td><button class='ghost' data-sub='" + esc(s.id) + "'>تحديد</button></td></tr>";
+    }).join("");
+    $("subs").innerHTML = rows ? "<table><tr><th>الاشتراك</th><th>الحالة</th><th>نهاية الدورة</th><th>الوصول</th><th></th></tr>" + rows + "</table>" : "<p class='note'>لا اشتراكات بعد.</p>";
+    $("subs").querySelectorAll("[data-sub]").forEach(function (b) {
+      b.onclick = function () { $("targetSub").value = b.getAttribute("data-sub"); log("حُدد الاشتراك " + b.getAttribute("data-sub")); };
+    });
+  };
+  $("btnSub").onclick = async function () {
+    await call("create_subscription", { plan_id: $("subPlan").value.trim(), customer_email: $("subEmail").value.trim() });
+    $("btnSubs").click();
+  };
+  $("btnInvoices").onclick = async function () {
+    var data = await call("list_invoices", { subscription_id: $("targetSub").value.trim() });
+    if (!data) return;
+    log("الفواتير: " + JSON.stringify(data.invoices || []));
+  };
+  $("btnDunning").onclick = async function () {
+    var data = await call("list_dunning", { subscription_id: $("targetSub").value.trim() });
+    if (!data) return;
+    log("محاولات التحصيل: " + JSON.stringify(data.attempts || []));
+  };
+  $("btnPause").onclick = async function () { await call("pause", { subscription_id: $("targetSub").value.trim() }); $("btnSubs").click(); };
+  $("btnResume").onclick = async function () { await call("resume", { subscription_id: $("targetSub").value.trim() }); $("btnSubs").click(); };
+  $("btnCancel").onclick = async function () { await call("cancel", { subscription_id: $("targetSub").value.trim(), cancel_at_period_end: true }); $("btnSubs").click(); };
+  $("btnTick").onclick = async function () {
+    var data = await call("dunning_tick", { subscription_id: $("targetSub").value.trim() });
+    if (data) log("خطوة التحصيل: " + (data.step || "?"));
+  };
+  $("btnFee").onclick = async function () {
+    var data = await call("refund_fee", {
+      refunded_cents: parseInt($("refAmount").value, 10),
+      total_cents: parseInt($("refTotal").value, 10),
+    });
+    if (data) $("feeOut").textContent = "الرسم المسترد: " + data.fee_refund_cents + " سنتًا من أصل 300 — " + data.rule;
+  };
+})();
+</script>
+</body>
+</html>

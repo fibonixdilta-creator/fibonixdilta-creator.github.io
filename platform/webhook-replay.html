@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avilton ACCC — إعادة إرسال Webhooks (Replay)</title>
+<!--
+  Avilton ACCC — Batch C / Feature 2: Replay UI مستقلة.
+  وحدة مستقلة لا تُدمج مباشرة في الصفحات الحية الأربع؛ نقاط
+  الدمج في INTEGRATION.md. هوية PINEA: زجاج سائل، أزرق جليدي،
+  خلفية غابة ثلجية، حركة transform/opacity فقط.
+  - لا مفاتيح ولا كلمات سر في هذا الملف إطلاقًا.
+  - رابط الدالة وتوكن الجلسة يُدخلان يدويًا في الحقول أدناه
+    ويبقيان في ذاكرة الصفحة فقط (لا يُحفظان في التخزين).
+  - Replay تسليم فقط: نفس event_id الأصلي، delivery_id جديد،
+    بلا إعادة تنفيذ أي أثر داخلي. الأحداث delivered تتطلب
+    تأكيدًا صريحًا (force).
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #eaf6ff;
+    background:
+      linear-gradient(180deg, rgba(6, 26, 34, .55), rgba(4, 18, 26, .82)),
+      url("../platform/assets/forest.webp") center / cover fixed,
+      #061a22;
+    padding: 24px 16px 48px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  .glass {
+    background: rgba(180, 225, 255, .10);
+    border: 1px solid rgba(190, 230, 255, .28);
+    border-radius: 28px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .18);
+    padding: 22px;
+    margin-bottom: 18px;
+  }
+  h1 { font-size: 28px; font-weight: 200; letter-spacing: .5px; margin: 0 0 6px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 0 0 12px; color: #bfe6ff; }
+  p, label { font-size: 14px; line-height: 1.8; color: #d6eefc; }
+  .muted { color: #9dc4d8; font-size: 13px; }
+  input, select, button {
+    font: inherit; color: #eaf6ff;
+    background: rgba(10, 40, 55, .55);
+    border: 1px solid rgba(190, 230, 255, .30);
+    border-radius: 999px; padding: 10px 16px;
+  }
+  input, select { width: 100%; margin: 4px 0 12px; }
+  input::placeholder { color: #7fa8bd; }
+  button {
+    cursor: pointer; background: rgba(140, 210, 255, .22);
+    border-color: rgba(190, 230, 255, .55); padding: 10px 22px;
+    transition: transform .2s ease, opacity .2s ease;
+  }
+  button:hover { transform: translateY(-1px); opacity: .92; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  button.danger { background: rgba(255, 120, 120, .18); border-color: rgba(255, 170, 170, .5); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filters button.active { background: rgba(140, 210, 255, .45); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: right; padding: 10px 8px; border-bottom: 1px solid rgba(190, 230, 255, .14); vertical-align: top; }
+  th { color: #9dc4d8; font-weight: 600; white-space: nowrap; }
+  td code { font-size: 12px; color: #bfe6ff; word-break: break-all; }
+  .pill { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; border: 1px solid rgba(190,230,255,.4); }
+  .pill.pending { background: rgba(255, 210, 90, .15); }
+  .pill.delivered { background: rgba(90, 230, 160, .16); }
+  .pill.failed { background: rgba(255, 150, 90, .16); }
+  .pill.dead { background: rgba(255, 110, 110, .18); }
+  #status { min-height: 22px; }
+  .err { color: #ffb3b3; }
+  .ok { color: #9df0c0; }
+  @media (max-width: 640px) { table, thead, tbody, th, td, tr { display: block; } thead { display: none; } td { border-bottom: none; padding: 4px 0; } td::before { content: attr(data-label) ": "; color: #9dc4d8; } tr { border-bottom: 1px solid rgba(190,230,255,.14); padding: 8px 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="glass">
+    <h1>إعادة إرسال Webhooks</h1>
+    <p>قائمة أحداث Outbox الصادرة وحالتها، مع إعادة إرسال يدوية للأحداث الفاشلة أو الميتة.
+    إعادة الإرسال تسليم فقط — تحمل نفس <code>event_id</code> الأصلي مع <code>delivery_id</code> جديد،
+    ولا تعيد تنفيذ أي أثر داخلي. لا تعويض مالي عن حدث ضائع أو مكرر؛ التعويض التقني هو إعادة الإرسال والتنبيه فقط.</p>
+    <label for="fnUrl">رابط دالة webhook-dispatcher</label>
+    <input id="fnUrl" type="url" placeholder="https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/webhook-dispatcher" dir="ltr">
+    <label for="token">توكن جلسة التاجر (Bearer — يُلصق هنا ولا يُحفظ)</label>
+    <input id="token" type="password" placeholder="توكن التحديث من merchant-login" dir="ltr" autocomplete="off">
+    <div class="row">
+      <button id="loadBtn">تحميل الأحداث</button>
+      <span id="status" class="muted" role="status"></span>
+    </div>
+  </div>
+
+  <div class="glass">
+    <h2>الأحداث الصادرة</h2>
+    <div class="filters" id="filters">
+      <button data-status="" class="active">الكل</button>
+      <button data-status="pending">معلّقة</button>
+      <button data-status="failed">فاشلة</button>
+      <button data-status="dead">ميتة</button>
+      <button data-status="delivered">مسلَّمة</button>
+    </div>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th>الحدث</th><th>النوع</th><th>الحالة</th><th>محاولات</th><th>آخر خطأ</th><th>أُنشئ</th><th>إجراء</th>
+      </tr></thead>
+      <tbody id="eventsBody">
+        <tr><td colspan="7" class="muted">لم تُحمَّل الأحداث بعد — أدخل الرابط والتوكن ثم اضغط «تحميل الأحداث».</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="muted" id="countLine"></p>
+  </div>
+
+  <div class="glass">
+    <h2>نقاط النهاية</h2>
+    <p class="muted">تُدار نقاط النهاية من الدالة نفسها (إنشاء/حذف). السرّ يُعرض مرة واحدة عند الإنشاء فقط — احفظه فورًا، فلن يظهر مجددًا.</p>
+    <label for="storeId">معرّف المتجر (store_id)</label>
+    <input id="storeId" type="text" placeholder="UUID المتجر" dir="ltr">
+    <div class="row"><button id="epBtn">عرض نقاط النهاية</button></div>
+    <div id="epList" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var statusEl = document.getElementById("status");
+  var bodyEl = document.getElementById("eventsBody");
+  var countEl = document.getElementById("countLine");
+  var currentStatus = "";
+
+  function setStatus(msg, cls) {
+    statusEl.textContent = msg;
+    statusEl.className = cls || "muted";
+  }
+  function fnUrl() {
+    var v = document.getElementById("fnUrl").value.trim();
+    if (!v) throw new Error("أدخل رابط الدالة أولًا.");
+    return v.replace(/\/$/, "");
+  }
+  function token() {
+    var v = document.getElementById("token").value.trim();
+    if (!v) throw new Error("أدخل توكن الجلسة أولًا.");
+    return v;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmtTime(iso) {
+    if (!iso) return "—";
+    try { return new Date(iso).toLocaleString("ar"); } catch (e) { return iso; }
+  }
+
+  async function callApi(action, extra) {
+    var payload = Object.assign({ action: action }, extra || {});
+    var res = await fetch(fnUrl(), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token(),
+      },
+      body: JSON.stringify(payload),
+    });
+    var data = null;
+    try { data = await res.json(); } catch (e) { /* بلا جسم */ }
+    if (!res.ok) {
+      throw new Error((data && (data.message_ar || data.message)) || ("خطأ HTTP " + res.status));
+    }
+    return data;
+  }
+
+  async function loadEvents() {
+    setStatus("جارٍ التحميل…");
+    try {
+      var data = await callApi("list", currentStatus ? { status: currentStatus, limit: 50 } : { limit: 50 });
+      renderEvents(data.events || []);
+      countEl.textContent = "المجموع: " + (data.total != null ? data.total : (data.events || []).length) + " حدثًا.";
+      setStatus("تم التحميل.", "ok");
+    } catch (err) {
+      setStatus(err.message, "err");
+    }
+  }
+
+  function renderEvents(events) {
+    if (!events.length) {
+      bodyEl.innerHTML = '<tr><td colspan="7" class="muted">لا أحداث بهذه الحالة.</td></tr>';
+      return;
+    }
+    bodyEl.innerHTML = events.map(function (e) {
+      var canReplay = e.status === "failed" || e.status === "dead";
+      var btn = canReplay
+        ? '<button data-replay="' + esc(e.outbox_event_id) + '">إعادة إرسال</button>'
+        : (e.status === "delivered"
+          ? '<button data-replay-force="' + esc(e.outbox_event_id) + '" class="danger">إعادة إرسال (تأكيد صريح)</button>'
+          : '<span class="muted">—</span>');
+      return "<tr>" +
+        "<td data-label='الحدث'><code>" + esc(e.event_id) + "</code></td>" +
+        "<td data-label='النوع'>" + esc(e.event_type) + "</td>" +
+        "<td data-label='الحالة'><span class='pill " + esc(e.status) + "'>" + esc(e.status) + "</span></td>" +
+        "<td data-label='محاولات'>" + esc(e.attempt_count) + "</td>" +
+        "<td data-label='آخر خطأ'>" + esc(e.last_error || "—") + "</td>" +
+        "<td data-label='أُنشئ'>" + esc(fmtTime(e.created_at)) + "</td>" +
+        "<td data-label='إجراء'>" + btn + "</td></tr>";
+    }).join("");
+  }
+
+  async function replay(id, force) {
+    if (force && !window.confirm("هذا الحدث مسلَّم أصلًا. إعادة إرساله قد تصل مكررة لمستلم غير Idempotent. تأكيد؟")) return;
+    setStatus("جارٍ إعادة الإرسال…");
+    try {
+      var data = await callApi("replay", { outbox_event_id: id, force: !!force });
+      setStatus("نتيجة إعادة الإرسال: " + (data.status || "?"), "ok");
+      await loadEvents();
+    } catch (err) {
+      setStatus(err.message, "err");
+    }
+  }
+
+  async function loadEndpoints() {
+    var storeId = document.getElementById("storeId").value.trim();
+    if (!storeId) { setStatus("أدخل معرّف المتجر أولًا.", "err"); return; }
+    setStatus("جارٍ تحميل نقاط النهاية…");
+    try {
+      var data = await callApi("endpoints_list", { store_id: storeId });
+      var list = document.getElementById("epList");
+      if (!data.endpoints || !data.endpoints.length) {
+        list.innerHTML = '<p class="muted">لا نقاط نهاية لهذا المتجر بعد.</p>';
+      } else {
+        list.innerHTML = "<ul>" + data.endpoints.map(function (ep) {
+          return "<li><code>" + esc(ep.url) + "</code> — " + esc((ep.subscribed_events || []).join(", ") || "بلا اشتراكات") +
+            " — " + (ep.enabled ? "مفعّلة" : "معطّلة") + "</li>";
+        }).join("") + "</ul>";
+      }
+      setStatus("تم تحميل نقاط النهاية.", "ok");
+    } catch (err) {
+      setStatus(err.message, "err");
+    }
+  }
+
+  document.getElementById("loadBtn").addEventListener("click", loadEvents);
+  document.getElementById("epBtn").addEventListener("click", loadEndpoints);
+  document.getElementById("filters").addEventListener("click", function (ev) {
+    var btn = ev.target.closest("button[data-status]");
+    if (!btn) return;
+    currentStatus = btn.getAttribute("data-status");
+    Array.prototype.forEach.call(document.querySelectorAll("#filters button"), function (b) {
+      b.classList.toggle("active", b === btn);
+    });
+    loadEvents();
+  });
+  bodyEl.addEventListener("click", function (ev) {
+    var r = ev.target.closest("[data-replay]");
+    if (r) { replay(r.getAttribute("data-replay"), false); return; }
+    var f = ev.target.closest("[data-replay-force]");
+    if (f) { replay(f.getAttribute("data-replay-force"), true); }
+  });
+})();
+</script>
+</body>
+</html>
