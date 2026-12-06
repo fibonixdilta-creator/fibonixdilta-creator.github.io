@@ -1069,6 +1069,28 @@ label{font-weight:500}
   .kpis{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){.ai-hero,.ai-orb::before,.ai-orb::after,.live-dot{animation:none}}
+/* ===== Notifications center (Patch) — transform/opacity فقط، بلا PAINT/LAYOUT ===== */
+.notif-badge{position:absolute;top:-4px;inset-inline-start:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#ff5c5c;color:#fff;font-size:.68rem;font-weight:700;line-height:18px;text-align:center;border:2px solid #030d0c;pointer-events:none}
+.notif-badge[hidden]{display:none}
+.notif-panel{position:absolute;top:calc(100% + 10px);inset-inline-end:0;width:min(360px,calc(100vw - 32px));max-height:min(420px,70vh);overflow:auto;z-index:80;background:rgba(5,18,16,.92);border:1px solid rgba(255,255,255,.16);border-radius:22px;box-shadow:var(--shadow-float-lg);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);padding:14px;opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top left;transition:opacity .2s cubic-bezier(.25,.1,.25,1),transform .2s cubic-bezier(.25,.1,.25,1);pointer-events:none}
+.notif-panel[hidden]{display:none}
+.notif-panel.open{opacity:1;transform:none;pointer-events:auto}
+.notif-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.notif-head b{font-size:1rem;font-weight:600}
+.notif-head-actions{display:flex;align-items:center;gap:8px}
+.notif-head-actions .range-btn{height:32px;padding:0 12px;font-size:.75rem}
+.notif-close{width:32px;height:32px;font-size:.8rem}
+.notif-status{font-size:.85rem;color:var(--muted);line-height:1.8;margin:4px 2px 10px}
+.notif-list{list-style:none}
+.notif-item{width:100%;display:block;text-align:right;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.07);border-radius:14px;padding:11px 12px;cursor:pointer;color:var(--text);font-family:inherit;transition:opacity .2s ease}
+.notif-item:last-child{border-bottom:0}
+.notif-item:hover{background:rgba(255,255,255,.05)}
+.notif-item.is-unread{background:rgba(169,215,245,.10);border-inline-start:3px solid var(--accent)}
+.notif-item b{display:block;font-size:.9rem;font-weight:600;line-height:1.6}
+.notif-item span{display:block;font-size:.8rem;color:var(--muted);line-height:1.7;margin-top:2px}
+.notif-item time{display:block;font-size:.72rem;color:var(--muted);margin-top:4px}
+@media (max-width:760px){.notif-panel{width:calc(100vw - 24px);inset-inline-end:0}}
+@media (prefers-reduced-motion:reduce){.notif-panel,.notif-item{transition:none}}
 </style>
 </head>
 <body>
@@ -1148,10 +1170,22 @@ label{font-weight:500}
       <select data-v5-curr aria-label="العملة — Currency"></select>
     </div>
       <label class="search">🔍 <input type="text" id="topSearch" placeholder="ابحث في جدول المنتجات…" data-i18n-ph="dash.searchPh"></label>
-      <button class="icon-btn" id="notifBtn" type="button" title="الإشعارات">🔔</button>
+      <button class="icon-btn" id="cmdkBtn" type="button" title="بحث سريع (Ctrl+K)">⌘K</button>
+      <button class="icon-btn" id="notifBtn" type="button" title="الإشعارات" aria-expanded="false" aria-controls="notifPanel" aria-label="الإشعارات">🔔<span class="notif-badge" id="notifBadge" hidden></span></button>
       <button class="icon-btn" id="themeToggle" type="button" title="تبديل المظهر" data-i18n-title="set.theme">🌙</button>
       <span class="sess-chip" id="sessChip"></span>
       <button class="icon-btn" id="logoutBtn" type="button" title="تسجيل الخروج" hidden>⏻</button>
+      <div class="notif-panel" id="notifPanel" role="region" aria-label="الإشعارات" hidden>
+        <div class="notif-head">
+          <b>الإشعارات</b>
+          <span class="notif-head-actions">
+            <button type="button" class="range-btn" id="notifMarkAll">تعليم الكل كمقروء</button>
+            <button type="button" class="icon-btn notif-close" id="notifClose" aria-label="إغلاق الإشعارات">✕</button>
+          </span>
+        </div>
+        <p class="notif-status" id="notifStatus" role="status">جارٍ تحميل الإشعارات…</p>
+        <ul class="notif-list" id="notifList" aria-live="polite"></ul>
+      </div>
     </div>
 
     <!-- ===== Analytics range bar (Phase B): governs both views ===== -->
@@ -1732,6 +1766,10 @@ label{font-weight:500}
   });
   var notifBtn = document.getElementById("notifBtn");
   if(notifBtn) notifBtn.addEventListener("click", function(){
+    /* احتياطي فقط: إن كان مركز الإشعارات (القطعة C) مربوطًا وفعّالًا فهو
+       يتولى النقرة؛ وإن غابت الدالة (404) يعيد هو نفسه هذا الحارس إلى
+       false فيعود هذا الـ Toast الصادق. لا يُحذف هذا المعالج أبدًا. */
+    if(window.__aviltonNotifActive) return;
     showToast("لا إشعارات بعد — ستظهر تنبيهات متجرك هنا فور وصولها.");
   });
 
@@ -2828,5 +2866,334 @@ import { mountFeatureFlagsConsole } from "./assets/feature-flags-console.js";
 })();
 </script>
 
+<style>
+/* ===== Command palette ⌘K (YouTube/TikTok research 2026-12-06: Shopify 2026 + @buildwithomar) — additive only ===== */
+.cmdk{position:fixed;inset:0;z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
+.cmdk[hidden]{display:none}
+.cmdk-backdrop{position:absolute;inset:0;background:rgba(2,10,9,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cmdk-panel{position:relative;width:min(560px,100%);background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.2);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.5);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);overflow:hidden;transform:translateY(-8px);opacity:0;transition:transform .2s ease,opacity .2s ease}
+.cmdk.open .cmdk-panel{transform:none;opacity:1}
+.cmdk-panel input{width:100%;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:1.05rem;padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.14)}
+.cmdk-list{max-height:320px;overflow-y:auto;padding:8px}
+.cmdk-item{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:transparent;border:0;color:var(--text);font:inherit;padding:11px 12px;border-radius:12px;cursor:pointer}
+.cmdk-item .ic{font-size:1.05rem}
+.cmdk-item small{margin-inline-start:auto;color:var(--muted);font-size:.78rem}
+.cmdk-item.active{background:rgba(169,215,245,.16)}
+.cmdk-hint{padding:10px 16px;color:var(--muted);font-size:.78rem;border-top:1px solid rgba(255,255,255,.1)}
+/* ===== Design hacks (TikTok @charles.unemployed, 2026-12-06) ===== */
+@media (max-width:760px){
+  aside.sidebar{-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+  .products{-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+}
+.cmdk-item.active{background:linear-gradient(90deg in oklch, rgba(169,215,245,.22), rgba(184,230,46,.12))}
+</style>
+<div class="cmdk" id="cmdk" hidden role="dialog" aria-modal="true" aria-label="بحث سريع">
+  <div class="cmdk-backdrop" data-cmdk-close></div>
+  <div class="cmdk-panel">
+    <input id="cmdkInput" type="text" placeholder="ابحث عن صفحة أو أمر…  (Esc للإغلاق)" autocomplete="off" aria-label="ابحث عن صفحة أو أمر">
+    <div class="cmdk-list" id="cmdkList" role="listbox" aria-label="الأوامر"></div>
+    <div class="cmdk-hint">↑ ↓ للتنقل · Enter للتنفيذ · Esc للإغلاق</div>
+  </div>
+</div>
+<script>
+/* ===== Command palette ⌘K — additive, touches no protected block ===== */
+(function(){
+  "use strict";
+  var root = document.getElementById("cmdk");
+  var input = document.getElementById("cmdkInput");
+  var list = document.getElementById("cmdkList");
+  var trigger = document.getElementById("cmdkBtn");
+  if(!root || !input || !list) return;
+  function go(url){ window.location.href = url; }
+  function scrollToId(id){ var n = document.getElementById(id); if(n) n.scrollIntoView({behavior:"smooth", block:"start"}); }
+  function clickId(id){ var n = document.getElementById(id); if(n && !n.hidden) n.click(); }
+  function focusSel(sel){ var n = document.querySelector(sel); if(n) n.focus(); }
+  var COMMANDS = [
+    {t:"الذهاب إلى الإعدادات", k:"settings اعدادات", ic:"⚙️", run:function(){ go("settings.html"); }},
+    {t:"الذهاب إلى المتجر", k:"store متجر", ic:"🏪", run:function(){ go("store.html"); }},
+    {t:"الذهاب إلى الرئيسية", k:"home index الرئيسية", ic:"🏠", run:function(){ go("index.html"); }},
+    {t:"نشر المتجر", k:"publish نشر", ic:"🚀", run:function(){ if(typeof window.__aviltonPublishStore === "function") window.__aviltonPublishStore(); }},
+    {t:"عرض المنتجات", k:"products منتجات", ic:"🛍️", run:function(){ scrollToId("productsCard"); }},
+    {t:"تبديل المظهر", k:"theme dark light مظهر", ic:"🌙", run:function(){ clickId("themeToggle"); }},
+    {t:"البحث في المنتجات", k:"search بحث", ic:"🔍", run:function(){ focusSel("#topSearch"); }},
+    {t:"تغيير اللغة", k:"language لغة", ic:"🌐", run:function(){ focusSel("select[data-v5-lang]"); }},
+    {t:"تغيير العملة", k:"currency عملة", ic:"💱", run:function(){ focusSel("select[data-v5-curr]"); }},
+    {t:"تسجيل الخروج", k:"logout خروج", ic:"⏻", run:function(){ clickId("logoutBtn"); }},
+    {t:"إعادة تحميل الصفحة", k:"reload refresh تحديث", ic:"↺", run:function(){ window.location.reload(); }}
+  ];
+  var filtered = COMMANDS.slice(), active = 0, lastFocus = null;
+  function norm(s){ return (s || "").toLowerCase(); }
+  function render(){
+    list.innerHTML = "";
+    if(!filtered.length){
+      var d = document.createElement("div");
+      d.className = "cmdk-item"; d.textContent = "لا نتائج — جرّب كلمة أخرى";
+      list.appendChild(d); return;
+    }
+    filtered.forEach(function(c, i){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "cmdk-item" + (i === active ? " active" : "");
+      b.setAttribute("role", "option");
+      var ic = document.createElement("span"); ic.className = "ic"; ic.textContent = c.ic; b.appendChild(ic);
+      var tx = document.createElement("span"); tx.textContent = c.t; b.appendChild(tx);
+      b.addEventListener("click", function(){ close(); c.run(); });
+      b.addEventListener("mousemove", function(){ if(active !== i){ active = i; render(); } });
+      list.appendChild(b);
+    });
+  }
+  function filter(){
+    var q = norm(input.value).trim();
+    filtered = COMMANDS.filter(function(c){ return !q || norm(c.t).indexOf(q) !== -1 || norm(c.k).indexOf(q) !== -1; });
+    active = 0; render();
+  }
+  function open(){
+    lastFocus = document.activeElement;
+    root.hidden = false;
+    void root.offsetWidth;
+    root.classList.add("open");
+    input.value = ""; filter(); input.focus();
+  }
+  function close(){
+    root.classList.remove("open");
+    root.hidden = true;
+    if(lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function isOpen(){ return !root.hidden; }
+  if(trigger) trigger.addEventListener("click", open);
+  root.querySelector("[data-cmdk-close]").addEventListener("click", close);
+  input.addEventListener("input", filter);
+  input.addEventListener("keydown", function(e){
+    if(e.key === "ArrowDown"){ e.preventDefault(); if(filtered.length){ active = (active + 1) % filtered.length; render(); } }
+    else if(e.key === "ArrowUp"){ e.preventDefault(); if(filtered.length){ active = (active - 1 + filtered.length) % filtered.length; render(); } }
+    else if(e.key === "Enter"){ e.preventDefault(); if(filtered[active]){ var c = filtered[active]; close(); c.run(); } }
+    else if(e.key === "Escape"){ e.preventDefault(); close(); }
+  });
+  document.addEventListener("keydown", function(e){
+    if((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")){ e.preventDefault(); if(isOpen()) close(); else open(); }
+    else if(e.key === "Escape" && isOpen()){ close(); }
+  });
+  filter();
+})();
+</script>
+<script>
+/* ===== Notifications center (Patch) — additive block, touches no protected block.
+   Calls merchant-notifications (not published live yet): every failure is
+   reported honestly (no fake rows, no invented counts). Fetch on load + on
+   open ONLY — no polling timer, ever (credit-saving rule). ===== */
+(function(){
+  "use strict";
+  var FN_BASE = "https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
+  var SESSION_KEY = "avilton.session.v1";
+  var FN_NAME = "merchant-notifications";
+  var LIMIT = 20;
+  var MSG_LOADING = "جارٍ تحميل الإشعارات…";
+  var MSG_EMPTY = "لا إشعارات بعد — ستظهر تنبيهات متجرك هنا فور وصولها.";
+  var MSG_ERROR = "تعذّر تحميل الإشعارات — حاول مجددًا.";
+  var MSG_NOT_PUBLISHED = "دالة الإشعارات غير منشورة بعد على الخادم — ستظهر إشعاراتك هنا فور نشرها.";
+  var MSG_NO_SESSION = "سجّل الدخول لعرض إشعارات متجرك.";
+  var items = [];
+  var unreadCount = 0;
+  var fnMissing = false;
+  var loading = false;
+  function $(id){ return document.getElementById(id); }
+  function loadSession(){
+    try {
+      var raw = sessionStorage.getItem(SESSION_KEY);
+      if(!raw) return null;
+      var s = JSON.parse(raw);
+      if(!s || !s.refresh_token) return null;
+      if(s.refresh_expires_at && Date.parse(s.refresh_expires_at) <= Date.now()) return null;
+      return s;
+    } catch(e) { return null; }
+  }
+  function showToast(msg){
+    var t = $("toast");
+    if(!t) return;
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._hNotif); t._hNotif = setTimeout(function(){ t.classList.remove("show"); }, 3800);
+  }
+  function callFn(body){
+    var s = loadSession();
+    if(!s) return Promise.reject({ status: 401, code: "missing_session", message_ar: MSG_NO_SESSION });
+    return fetch(FN_BASE + FN_NAME, {
+      method: "POST",
+      headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + s.refresh_token, "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    }).then(function(res){
+      return res.text().then(function(text){
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch(e) { data = null; }
+        return { status: res.status, data: data };
+      });
+    });
+  }
+  function relTime(iso){
+    if(!iso) return "";
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return "";
+    var diff = Date.now() - d.getTime();
+    if(diff < 0) diff = 0;
+    var min = Math.floor(diff / 60000);
+    if(min < 1) return "الآن";
+    if(min < 60) return "منذ " + min + (min === 1 ? " دقيقة" : min === 2 ? " دقيقتين" : min <= 10 ? " دقائق" : " دقيقة");
+    var h = Math.floor(min / 60);
+    if(h < 24) return "منذ " + h + (h === 1 ? " ساعة" : h === 2 ? " ساعتين" : h <= 10 ? " ساعات" : " ساعة");
+    var days = Math.floor(h / 24);
+    return "منذ " + days + (days === 1 ? " يوم" : days === 2 ? " يومين" : days <= 10 ? " أيام" : " يوم");
+  }
+  function renderBadge(){
+    var badge = $("notifBadge");
+    if(!badge) return;
+    if(!unreadCount || unreadCount <= 0){ badge.hidden = true; badge.textContent = ""; return; }
+    badge.hidden = false;
+    badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+  }
+  function renderList(){
+    var list = $("notifList");
+    var status = $("notifStatus");
+    if(!list || !status) return;
+    while(list.firstChild) list.removeChild(list.firstChild);
+    if(loading){ status.textContent = MSG_LOADING; return; }
+    if(!items.length){ status.textContent = MSG_EMPTY; return; }
+    status.textContent = "";
+    items.forEach(function(n){
+      var li = document.createElement("li");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "notif-item" + (n.is_read ? "" : " is-unread");
+      var b = document.createElement("b");
+      b.textContent = n.title_ar || "إشعار من متجرك";
+      btn.appendChild(b);
+      if(n.body_ar){
+        var sp = document.createElement("span");
+        sp.textContent = n.body_ar;
+        btn.appendChild(sp);
+      }
+      var tm = document.createElement("time");
+      tm.textContent = relTime(n.created_at);
+      btn.appendChild(tm);
+      btn.addEventListener("click", function(){ markRead(n); });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  }
+  function render(){ renderBadge(); renderList(); }
+  function showError(msg){
+    loading = false;
+    items = [];
+    unreadCount = 0;
+    renderBadge();
+    var status = $("notifStatus");
+    var list = $("notifList");
+    if(list) while(list.firstChild) list.removeChild(list.firstChild);
+    if(status) status.textContent = msg;
+  }
+  function fetchList(){
+    if(fnMissing){ return; }
+    if(!loadSession()){
+      loading = false;
+      showError(MSG_NO_SESSION);
+      return;
+    }
+    loading = true;
+    renderList();
+    callFn({ action: "list", unread_only: false, limit: LIMIT }).then(function(r){
+      loading = false;
+      if(r.status === 404){
+        /* الدالة غير منشورة بعد: أعد المسار الاحتياطي (Toast الصادق) للجرس */
+        fnMissing = true;
+        window.__aviltonNotifActive = false;
+        closePanel();
+        showError(MSG_NOT_PUBLISHED);
+        return;
+      }
+      if(r.status === 200 && r.data && r.data.status === "ok"){
+        items = Array.isArray(r.data.notifications) ? r.data.notifications : [];
+        unreadCount = Number(r.data.unread_count) || 0;
+        if(unreadCount < 0) unreadCount = 0;
+        render();
+        return;
+      }
+      showError((r.data && r.data.message_ar) || MSG_ERROR);
+    }).catch(function(){
+      loading = false;
+      showError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
+    });
+  }
+  function markRead(n){
+    if(!n || !n.id || n.is_read) return;
+    callFn({ action: "mark_read", notification_id: n.id }).then(function(r){
+      if(r.status === 200 && r.data && r.data.status === "ok"){
+        n.is_read = true;
+        if(unreadCount > 0) unreadCount -= 1;
+        render();
+        return;
+      }
+      showToast((r.data && r.data.message_ar) || "تعذّر تعليم الإشعار كمقروء — حاول مجددًا.");
+    }).catch(function(){
+      showToast("تعذّر الاتصال بالخادم — بقي الإشعار غير مقروء، حاول مجددًا.");
+    });
+  }
+  function markAllRead(){
+    if(!unreadCount && !items.length) return;
+    callFn({ action: "mark_all_read" }).then(function(r){
+      if(r.status === 200 && r.data && r.data.status === "ok"){
+        items.forEach(function(n){ n.is_read = true; });
+        unreadCount = 0;
+        render();
+        return;
+      }
+      showToast((r.data && r.data.message_ar) || "تعذّر تعليم الكل كمقروء — حاول مجددًا.");
+    }).catch(function(){
+      showToast("تعذّر الاتصال بالخادم — حاول مجددًا.");
+    });
+  }
+  function openPanel(){
+    var panel = $("notifPanel"), btn = $("notifBtn");
+    if(!panel) return;
+    panel.hidden = false;
+    requestAnimationFrame(function(){ panel.classList.add("open"); });
+    if(btn) btn.setAttribute("aria-expanded", "true");
+    fetchList();
+  }
+  function closePanel(){
+    var panel = $("notifPanel"), btn = $("notifBtn");
+    if(!panel) return;
+    panel.classList.remove("open");
+    panel.hidden = true;
+    if(btn) btn.setAttribute("aria-expanded", "false");
+  }
+  function togglePanel(){
+    var panel = $("notifPanel");
+    if(!panel) return;
+    if(panel.hidden || !panel.classList.contains("open")) openPanel();
+    else closePanel();
+  }
+  var btn = $("notifBtn");
+  if(btn) btn.addEventListener("click", function(ev){
+    ev.stopPropagation();
+    if(fnMissing) return; /* اترك المعالج الاحتياطي (Toast الصادق) يعمل */
+    togglePanel();
+  });
+  var closeBtn = $("notifClose");
+  if(closeBtn) closeBtn.addEventListener("click", function(ev){ ev.stopPropagation(); closePanel(); });
+  var markAllBtn = $("notifMarkAll");
+  if(markAllBtn) markAllBtn.addEventListener("click", function(){ markAllRead(); });
+  document.addEventListener("click", function(ev){
+    var panel = $("notifPanel");
+    if(!panel || panel.hidden) return;
+    if(!panel.contains(ev.target) && ev.target !== $("notifBtn") && !$("notifBtn").contains(ev.target)) closePanel();
+  });
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape") closePanel();
+  });
+  /* اللوحة مربوطة: فعّل الحارس حتى لا يزاحمها Toast الاحتياطي؛
+     ويُعاد تعطيله تلقائيًا إن ثبت أن الدالة غير منشورة (404). */
+  window.__aviltonNotifActive = true;
+  /* الجلب الوحيد عند التحميل — بلا أي مؤقت متكرر. */
+  fetchList();
+})();
+</script>
 </body>
 </html>
