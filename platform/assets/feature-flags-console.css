@@ -1,0 +1,133 @@
+/* Avilton ACCC — لوحة مفاتيح الإيقاف (الميزة 29) — هوية PINEA.
+ * زجاج سائل على خلفية داكنة زرقاء-خضراء، لمسة لونية واحدة: أزرق جليدي.
+ * الحركة transform/opacity فقط (قاعدة المنصة، باستثناء LED والأزرار).
+ * وحدة مستقلة: تُدمج لاحقًا حسب batches/B/INTEGRATION.md.
+ */
+.ff-console {
+  --ff-ice: #8fd8ff;
+  --ff-ice-dim: rgba(143, 216, 255, 0.55);
+  --ff-glass: rgba(255, 255, 255, 0.08);
+  --ff-glass-border: rgba(255, 255, 255, 0.18);
+  --ff-text: #eaf6ff;
+  --ff-muted: rgba(234, 246, 255, 0.68);
+  --ff-danger: #ff9d9d;
+  --ff-warn: #ffd9a0;
+  color: var(--ff-text);
+  background:
+    linear-gradient(160deg, rgba(8, 42, 54, 0.72), rgba(6, 26, 38, 0.86));
+  border: 1px solid var(--ff-glass-border);
+  border-radius: 24px;
+  padding: 20px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+}
+
+.ff-console-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+
+.ff-console-head h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+}
+
+.ff-console-sub { margin: 0; color: var(--ff-muted); font-size: 0.9rem; }
+
+.ff-refresh {
+  margin-inline-start: auto;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--ff-ice-dim);
+  background: rgba(143, 216, 255, 0.12);
+  color: var(--ff-text);
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.ff-refresh:hover { opacity: 0.85; transform: translateY(-1px); }
+
+.ff-banner {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 0.92rem;
+}
+
+.ff-banner-ok {
+  background: rgba(143, 216, 255, 0.1);
+  border: 1px solid var(--ff-ice-dim);
+}
+
+.ff-banner-alert {
+  background: rgba(255, 157, 157, 0.12);
+  border: 1px solid rgba(255, 157, 157, 0.5);
+}
+
+.ff-disclaimer { color: var(--ff-muted); font-size: 0.82rem; margin: 10px 0 0; }
+
+.ff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.ff-card {
+  background: var(--ff-glass);
+  border: 1px solid var(--ff-glass-border);
+  border-radius: 20px;
+  padding: 14px;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.ff-card:hover { transform: translateY(-2px); }
+
+.ff-card-off { border-color: rgba(255, 157, 157, 0.55); }
+
+.ff-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ff-card-head code { font-size: 0.95rem; color: var(--ff-ice); }
+
+.ff-badge {
+  font-size: 0.75rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.ff-badge-on {
+  color: var(--ff-ice);
+  border-color: var(--ff-ice-dim);
+  background: rgba(143, 216, 255, 0.1);
+}
+
+.ff-badge-off {
+  color: var(--ff-danger);
+  border-color: rgba(255, 157, 157, 0.5);
+  background: rgba(255, 157, 157, 0.1);
+}
+
+.ff-badge-warn {
+  color: var(--ff-warn);
+  border-color: rgba(255, 217, 160, 0.5);
+  background: rgba(255, 217, 160, 0.08);
+}
+
+.ff-card-meta { margin: 10px 0 0; display: grid; gap: 6px; }
+.ff-card-meta > div { display: flex; justify-content: space-between; gap: 12px; }
+.ff-card-meta dt { color: var(--ff-muted); font-size: 0.82rem; }
+.ff-card-meta dd { margin: 0; font-size: 0.88rem; }
+
+.ff-checked { color: var(--ff-muted); font-size: 0.8rem; margin: 14px 0 0; }
+.ff-error { color: var(--ff-danger); }
