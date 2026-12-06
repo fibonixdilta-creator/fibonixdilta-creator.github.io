@@ -1,25 +1,1200 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Avilton ACCC — المجمع الصناعي الرقمي</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avilton — منصة المتاجر</title>
+<script>
+/* ===== Session mirror adapter (BUGFIX 2026-12-06 — BUG-1) — خارج كل كتلة محمية:
+   السبب الجذري: الجلسة كانت تُحفظ في sessionStorage فقط فتضيع بإغلاق التبويب/
+   فتح تبويب جديد. هذا المحوّل (يُحمَّل قبل أي سكربت آخر في <head>) يعكس كل حفظ
+   لجلسة avilton.session.v1 إلى localStorage (مرآة avilton.session.mirror.v1)
+   ويستعيدها عند التحميل إن غابت من sessionStorage، ويمسح المرآة عند الخروج.
+   لا يلمس أي كتلة محمية ولا منطق MFA: يعكس الجلسة كما هي فقط، والبوابات
+   وبوابة MFA تبقى كما هي. الجلسة المنتهية (refresh_expires_at) لا تُستعاد. */
+(function(){
+  "use strict";
+  var SESSION_KEY = "avilton.session.v1", MIRROR_KEY = "avilton.session.mirror.v1";
+  function valid(s){
+    if(!s || typeof s !== "object" || !s.refresh_token) return false;
+    if(s.refresh_expires_at && Date.parse(s.refresh_expires_at) <= Date.now()) return false;
+    return true;
+  }
+  try {
+    if(!sessionStorage.getItem(SESSION_KEY)){
+      var m = localStorage.getItem(MIRROR_KEY);
+      if(m){
+        var s = null; try { s = JSON.parse(m); } catch(e) { s = null; }
+        if(valid(s)) sessionStorage.setItem(SESSION_KEY, m);
+        else localStorage.removeItem(MIRROR_KEY);
+      }
+    }
+  } catch(e) {}
+  try {
+    var proto = window.Storage && Storage.prototype;
+    if(proto && !proto.__aviltonMirrorPatched){
+      var origSet = proto.setItem, origRemove = proto.removeItem, origClear = proto.clear;
+      proto.__aviltonMirrorPatched = true;
+      proto.setItem = function(k, v){
+        var r = origSet.call(this, k, v);
+        try {
+          if(this === sessionStorage && k === SESSION_KEY){
+            var s = null; try { s = JSON.parse(String(v)); } catch(e) { s = null; }
+            if(valid(s)) localStorage.setItem(MIRROR_KEY, String(v));
+          }
+        } catch(e) {}
+        return r;
+      };
+      proto.removeItem = function(k){
+        var r = origRemove.call(this, k);
+        try { if(this === sessionStorage && k === SESSION_KEY) localStorage.removeItem(MIRROR_KEY); } catch(e) {}
+        return r;
+      };
+      proto.clear = function(){
+        var r = origClear.call(this);
+        try { if(this === sessionStorage) localStorage.removeItem(MIRROR_KEY); } catch(e) {}
+        return r;
+      };
+    }
+  } catch(e) {}
+})();
+</script>
 <style>
-body{font-family:system-ui,sans-serif;background:#0b1220;color:#e8eef7;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}
-main{max-width:720px;padding:40px 24px;text-align:center}
-h1{font-size:2rem;margin-bottom:.5rem}
-p{line-height:1.9;color:#b9c6d8}
-.badge{display:inline-block;border:1px solid #33507e;border-radius:999px;padding:4px 14px;color:#9db9dd;margin-bottom:20px}
+:root{
+--petrol:#030d0c;
+--glass-line:rgba(255,255,255,.16);
+--accent:#a9d7f5;
+--accent-dim:rgba(169,215,245,.16);
+--text:#f7fbfa;
+--muted:#a8b8b4;
+--ink:#06110f;
+--shadow-float:0 30px 80px rgba(0,0,0,.42),0 10px 28px rgba(0,0,0,.22);
+--shadow-float-lg:0 44px 100px rgba(0,0,0,.48),0 16px 38px rgba(0,0,0,.24);
+--ease:cubic-bezier(.16,1,.3,1);
+/* Glow v2 (PERF DIET): لونا الطبقتين المتعاكبتين + عتامتهما — تُدار من سكربت LED */
+--led:#57a8ff;
+--gx-a:#57a8ff;
+--gx-b:#9a7bff;
+--gxa-op:1;
+--gxb-op:0;
+}
+:root.led-b{--gxa-op:0;--gxb-op:1}
+*{margin:0;padding:0;box-sizing:border-box}
+html{overflow-x:hidden} /* BUGFIX 2026-12-06 (تجاوز أفقي): طبقة الغابة الثابتة مع زوم Ken Burns توسّع منطقة التمرير */
+body{
+font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;
+background:#030d0c;color:var(--text);min-height:100vh;overflow-x:hidden;font-weight:300;
+}
+::selection{background:var(--accent);color:var(--ink)}
+/* ===== PINEA forest scene (light): صورة أخف + حركة Ken Burns واحدة بملء الشاشة ===== */
+.scene{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#030d0c}
+.scene-forest{
+position:absolute;inset:-7%;
+background:url("assets/forest-light.webp") center 36%/cover no-repeat;
+will-change:transform;
+animation:kenBurns 60s ease-in-out infinite alternate;
+}
+@keyframes kenBurns{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.1) translate3d(-1%,-.7%,0)}}
+.scene-shade{
+position:absolute;inset:0;
+background:
+ radial-gradient(ellipse 62% 42% at 18% -6%,rgba(220,244,255,.12),rgba(220,244,255,0) 68%),
+ radial-gradient(ellipse 70% 52% at 50% 108%,rgba(10,42,38,.34),rgba(10,42,38,0) 72%),
+ radial-gradient(ellipse 92% 62% at 50% 44%,rgba(4,18,16,.30),rgba(4,18,16,0) 78%),
+ linear-gradient(168deg,rgba(5,20,17,.50) 0%,rgba(3,13,12,.58) 46%,rgba(2,9,8,.76) 100%);
+}
+html.anim-paused .scene-forest{animation-play-state:paused}
+/* ===== Single-viewport entry layout (100dvh) ===== */
+.wrap{max-width:780px;margin:0 auto;padding:14px 16px 12px;position:relative;z-index:1;min-height:100dvh;display:flex;flex-direction:column;gap:12px}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+/* ===== Compact top bar ===== */
+header.topbar{
+display:flex;align-items:center;justify-content:space-between;gap:14px;
+padding:10px 14px;border-radius:24px;position:relative;
+background:rgba(6,19,17,.48);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+border:1px solid rgba(255,255,255,.14);
+/* توهج مُدرَّج مخفّض: طبقة هالة واحدة بلون --led، بلا أي انتقال ظل */
+box-shadow:var(--shadow-float),0 0 22px color-mix(in srgb,var(--led) 20%,transparent);
+animation:rise .8s var(--ease) both;
+}
+.brand{display:flex;align-items:center;gap:11px;font-weight:650;font-size:1.18rem}
+.brand .mark{width:38px;height:38px;border-radius:13px;background:rgba(2,10,9,.58);display:grid;place-items:center;color:#fff;font-size:1.1rem;font-weight:250;border:1px solid rgba(169,215,245,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.brand small{display:block;font-size:.6rem;font-weight:500;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;margin-top:1px}
+.dash-link{color:var(--muted);text-decoration:none;font-size:.86rem;padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(2,10,9,.4);transform:translateZ(0);touch-action:manipulation;transition:transform .2s cubic-bezier(.25,.1,.25,1)}
+.dash-link:hover{color:var(--text);transform:translateY(-1px) translateZ(0)}
+.dash-link:active{transform:scale(.97) translateZ(0);transition-duration:.05s}
+.dash-link:focus-visible{outline:2px solid #a9d7f5;outline-offset:2px}
+/* ===== Entry card: liquid glass + Glow v2 cross-fade layers ===== */
+.entry{
+flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+padding:clamp(26px,5vh,44px) clamp(20px,5vw,40px);border-radius:34px;position:relative;
+background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.045) 58%,rgba(169,215,245,.05));
+backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);
+border:1px solid rgba(255,255,255,.18);box-shadow:var(--shadow-float-lg);
+animation:rise .9s var(--ease) .07s both;
+}
+.entry::before,.entry::after{
+content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+transition:opacity .8s ease-in-out;
+}
+.entry::before{box-shadow:0 0 18px color-mix(in srgb,var(--gx-a) 34%,transparent),0 0 44px color-mix(in srgb,var(--gx-a) 15%,transparent);opacity:var(--gxa-op)}
+.entry::after{box-shadow:0 0 18px color-mix(in srgb,var(--gx-b) 34%,transparent),0 0 44px color-mix(in srgb,var(--gx-b) 15%,transparent);opacity:var(--gxb-op)}
+.glass-edge{
+position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;z-index:4;
+background:linear-gradient(135deg,rgba(255,92,92,.52),rgba(255,255,255,.08) 28%,rgba(92,255,174,.34) 52%,rgba(255,255,255,.06) 72%,rgba(104,164,255,.55));
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+opacity:.45;
+}
+.micro-label{font-size:.68rem;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);direction:ltr;margin-bottom:16px}
+.entry h1{font-size:clamp(1.85rem,5.6vw,2.8rem);line-height:1.3;font-weight:200;max-width:600px}
+.entry h1 .accent{color:var(--accent);font-weight:300}
+.entry .sub{color:rgba(238,247,244,.78);font-size:.96rem;line-height:1.95;max-width:540px;margin-top:12px}
+.guide-line{color:var(--muted);font-size:.84rem;line-height:1.9;max-width:540px;margin-top:10px}
+.guide-line b{color:var(--text);font-weight:600}
+/* ===== GIANT social buttons ===== */
+.social-col{display:flex;flex-direction:column;align-items:center;width:100%;margin-top:28px;position:relative;z-index:1}
+.social-btn{
+width:min(420px,100%);min-height:58px;border-radius:999px;border:0;cursor:pointer;
+display:flex;align-items:center;justify-content:center;gap:12px;
+font-family:inherit;font-size:1.06rem;font-weight:650;line-height:1.3;
+transform:translateZ(0);touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
+}
+.social-btn svg{width:22px;height:22px;flex:0 0 auto}
+.social-btn:hover{transform:translateY(-2px) translateZ(0)}
+.social-btn:active{transform:scale(.97) translateZ(0);transition-duration:.05s}
+.social-btn:focus-visible{outline:2px solid #a9d7f5;outline-offset:3px}
+.btn-google{background:#fff;color:#1f2328;box-shadow:0 12px 28px rgba(0,0,0,.30)}
+.btn-apple{background:#000;color:#fff;border:1px solid rgba(255,255,255,.28);box-shadow:0 12px 28px rgba(0,0,0,.34)}
+.divider{display:flex;align-items:center;gap:12px;width:min(420px,100%);margin:15px auto;color:var(--muted);font-size:.84rem}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.16)}
+.classic-toggle{
+margin-top:14px;background:none;border:0;cursor:pointer;font-family:inherit;
+color:var(--muted);font-size:.92rem;padding:9px 12px;border-radius:999px;
+text-decoration:underline;text-underline-offset:5px;touch-action:manipulation;
+transition:transform .2s cubic-bezier(.25,.1,.25,1);
+}
+.classic-toggle:hover{color:var(--text)}
+.classic-toggle:active{transform:scale(.97);transition-duration:.05s}
+.classic-toggle:focus-visible{outline:2px solid #a9d7f5;outline-offset:2px}
+/* Client-mode audit 2026-12-06: login/signup entries are real buttons, not small text links */
+.classic-toggle--btn{display:flex;align-items:center;justify-content:center;width:min(420px,100%);min-height:48px;margin-top:14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(2,10,9,.55);color:var(--text);font-size:.95rem;font-weight:650;text-decoration:none}
+.btn-signup{background:rgba(169,215,245,.14);color:var(--text);border:1px solid rgba(169,215,245,.5);margin-top:14px}
+#classicBox{width:100%;margin-top:16px;text-align:start;position:relative;z-index:1}
+#classicBox[hidden]{display:none}
+/* ===== Classic login (Phase D markup) — nested card: no own backdrop blur (parent glass suffices) ===== */
+.login{
+background:rgba(2,10,9,.30);border:1px solid rgba(255,255,255,.15);border-radius:28px;
+padding:clamp(20px,4vw,30px);position:relative;text-align:start;
+}
+.q-title{font-size:clamp(1.3rem,3vw,1.7rem);font-weight:250;margin-bottom:8px;line-height:1.45}
+.q-sub{color:var(--muted);font-size:.9rem;line-height:1.9;margin-bottom:18px}
+.field{margin-bottom:16px}
+.field label{display:block;font-weight:600;font-size:.92rem;margin-bottom:8px}
+.field .hint{font-size:.79rem;color:var(--muted);line-height:1.75;margin-top:7px}
+.field .hint::before{content:"💡 "}
+.field input[type="text"],.field input[type="email"],.field input[type="password"]{
+width:100%;font-family:inherit;font-size:.95rem;color:var(--text);font-weight:300;
+background:rgba(2,10,9,.34);border:1px solid rgba(255,255,255,.15);border-radius:16px;
+padding:13px 15px;outline:none;
+}
+.field input:focus{border-color:rgba(169,215,245,.68);box-shadow:0 0 0 4px rgba(169,215,245,.13);background:rgba(2,10,9,.45)}
+.err-note{display:none;font-size:.88rem;line-height:1.85;color:#ffd7d7;margin:0 0 16px;background:rgba(120,24,24,.22);border:1px solid rgba(255,150,150,.34);border-radius:16px;padding:12px 15px}
+.err-note.show{display:block}
+.ok-note{display:none;font-size:.88rem;line-height:1.85;color:#d9f2e2;margin:0 0 16px;background:rgba(20,90,50,.22);border:1px solid rgba(120,230,170,.34);border-radius:16px;padding:12px 15px}
+.ok-note.show{display:block}
+.login-note{color:var(--muted);font-size:.9rem;line-height:1.9;margin:0 0 16px}
+.login-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.login input[readonly]{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+.login input.code-in{max-width:220px;letter-spacing:.35em;font-size:1.1rem;text-align:center}
+/* Buttons (BUTTON-SPEC): 48px, transform/opacity transitions only, in-button spinner */
+.btn{
+appearance:none;border:0;cursor:pointer;font-family:inherit;font-weight:650;position:relative;
+border-radius:999px;min-height:48px;padding:13px 20px;font-size:.94rem;line-height:1.35;
+display:inline-flex;align-items:center;justify-content:center;
+transform:translateZ(0);touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+transition:transform .2s cubic-bezier(.25,.1,.25,1),opacity .2s ease;
+}
+.btn:active{transform:scale(.97) translateZ(0);transition-duration:.05s}
+.btn-lime{background:#fff;color:var(--ink);box-shadow:0 8px 20px rgba(0,0,0,.22)}
+.btn-lime:hover{transform:translateY(-2px) translateZ(0)}
+.btn-ghost{background:rgba(2,10,9,.55);color:var(--text);border:1px solid rgba(255,255,255,.16)}
+.btn-ghost:hover{transform:translateY(-2px) translateZ(0)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn:focus-visible{outline:2px solid #a9d7f5;outline-offset:2px}
+.btn.is-loading{opacity:1;cursor:progress;color:transparent;text-shadow:none}
+.btn.is-loading::after{content:"";position:absolute;top:50%;left:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid rgba(169,215,245,.35);border-top-color:#a9d7f5;animation:btnSpin .7s linear infinite;pointer-events:none}
+.btn-lime.is-loading::after{border-color:rgba(6,17,15,.22);border-top-color:#06110f}
+@keyframes btnSpin{to{transform:rotate(360deg)}}
+/* ===== Compact one-row stats strip (no backdrop blur — solid glass tint) ===== */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:rgba(3,13,12,.55);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:1.04rem;font-weight:600;color:#fff;line-height:1.3}
+.stat span{font-size:.64rem;color:var(--muted);line-height:1.5;display:block;margin-top:2px}
+footer{text-align:center;color:rgba(220,235,231,.52);font-size:.8rem;line-height:1.9}
+footer a{color:var(--accent);text-decoration:none}
+.toast{
+position:fixed;bottom:22px;right:50%;transform:translate(50%,96px);z-index:90;
+background:rgba(2,10,9,.92);border:1px solid rgba(255,255,255,.18);color:var(--text);
+padding:13px 22px;border-radius:999px;font-size:.9rem;box-shadow:var(--shadow-float);
+transition:transform .45s var(--ease);max-width:92vw;text-align:center;line-height:1.7;
+}
+.toast.show{transform:translate(50%,0)}
+@media (max-width:640px){
+.wrap{padding:10px 12px 10px;gap:10px}
+header.topbar{border-radius:20px;padding:8px 12px}
+.entry{border-radius:28px;padding:24px 18px}
+.entry h1{font-size:1.78rem}
+.social-btn{min-height:58px;font-size:1.02rem}
+.stat b{font-size:.95rem}
+.stat span{font-size:.58rem}
+footer{font-size:.74rem}
+}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+html{scroll-behavior:auto}
+.scene-forest{animation:none!important}
+:root{--led:#a9d7f5;--gx-a:#a9d7f5;--gx-b:#a9d7f5}
+}
+/* ضبابية أرخص على الهاتف */
+@media (max-width:640px){
+header.topbar,.entry{backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%)}
+}
+/* ===== Journey match: signup switch + setup-mode box (Phases 1 & 6) ===== */
+.signup-switch{text-align:center}
+#signupBox{margin-top:14px}
+#signupBox[hidden]{display:none}
+.setup-box{
+margin-top:14px;text-align:start;background:rgba(169,215,245,.08);
+border:1px solid rgba(169,215,245,.35);border-radius:20px;padding:16px 18px;
+}
+.setup-box[hidden]{display:none}
+.setup-box p{color:var(--muted);font-size:.88rem;line-height:1.85;margin-bottom:12px}
+.setup-box p b{color:var(--text)}
+</style>
+<style id="v5-theme">
+
+/* ================= Avilton v5 — التصميم الفخم (المعاينة 5: الداكن الفاخر) =================
+   طبقة تجميل فقط فوق CSS الأصلي: لا تمسّ أي وظيفة ولا أي كتلة محمية.
+   حمية الأداء: انتقالات transform/opacity فقط؛ استثناءا المؤسس محفوظان
+   (توهج LED كل 5 ثوانٍ بالألوان الستة + انتقالات الأزرار 0.2s). */
+:root{
+  --v5-gold:#d4af6a; --v5-gold-2:#b98a2f; --v5-gold-soft:rgba(212,175,106,.38);
+  --v5-gold-faint:rgba(212,175,106,.14); --v5-ice:#a9d7f5;
+  --v5-glass:rgba(9,26,23,.58); --v5-glass-strong:rgba(7,20,18,.74);
+  --v5-serif:Georgia,"Times New Roman","Noto Naskh Arabic",serif;
+}
+body{
+  background:
+    linear-gradient(180deg,rgba(2,10,9,.62) 0%,rgba(2,10,9,.72) 55%,rgba(2,10,9,.86) 100%),
+    url("assets/forest.webp") center 30%/cover no-repeat fixed #030d0c;
+}
+.scene-forest{background-image:url("assets/forest.webp")}
+/* عناوين Serif ضخمة — روح المعاينة 5 */
+h1,h2,.q-title,.set-head h1,.wizard-head h2,.gate-card h2{
+  font-family:var(--v5-serif);font-weight:600;letter-spacing:.01em;
+}
+.kpi .num,.ring-value,.counter{font-family:var(--v5-serif);font-weight:600}
+.micro-label{letter-spacing:.28em;color:var(--v5-gold)}
+/* لوحات زجاجية عائمة بحواف ذهبية رفيعة */
+.card,.set-card,.gate-card,.topbar,aside.sidebar,.settings-nav,.wizard,
+.login,.entry,.store-head,.savebar,.settings-link-card,.panel,.state-box{
+  background:var(--v5-glass);
+  border:1px solid var(--v5-gold-soft);
+  border-radius:26px;
+  box-shadow:0 30px 80px rgba(0,0,0,.42),0 10px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.09);
+  backdrop-filter:blur(18px) saturate(1.25);
+  -webkit-backdrop-filter:blur(18px) saturate(1.25);
+}
+.topbar{border-radius:22px}
+.settings-nav{padding:14px}
+.set-card,.gate-card{border-radius:28px}
+/* الشريط الجانبي للإعدادات — تبويبات أوضح بأيقونات ذهبية */
+.tab-btn{border-radius:16px;padding:14px 16px;text-align:start}
+.tab-btn .ic{color:var(--v5-gold);font-size:1.25rem}
+.tab-btn.active{
+  background:linear-gradient(120deg,rgba(212,175,106,.22),rgba(169,215,245,.10));
+  border:1px solid var(--v5-gold-soft);color:#fff;
+}
+.tab-btn.active .ic{color:var(--v5-gold)}
+/* أزرار حبوبية فخمة — الأحجام كما في BUTTON-SPEC (CTA 48px، اللوحة 40px) */
+.btn,.social-btn,.range-btn,.choice,.tmpl-card{
+  border-radius:999px;transition:transform .2s ease,opacity .2s ease,box-shadow .2s ease;
+}
+.btn-lime,.btn-primary,.btn-gold,#saveSettings,#npSubmit,#loginSubmit{
+  background:linear-gradient(135deg,#e8c87e 0%,#d4af6a 45%,#b98a2f 100%);
+  color:#241a05;border:1px solid rgba(255,235,180,.65);
+  box-shadow:0 12px 30px rgba(212,175,106,.35),inset 0 1px 0 rgba(255,255,255,.55);
+  font-weight:700;
+}
+.btn-lime:hover,.btn-primary:hover,.btn-gold:hover{transform:translateY(-2px)}
+.btn-google{background:#fff;color:#1f2328;border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 12px 28px rgba(0,0,0,.30)}
+.btn-apple{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.28)}
+.btn-signup{background:linear-gradient(135deg,#e8c87e,#b98a2f);color:#241a05;font-weight:700;
+  border:1px solid rgba(255,235,180,.65)}
+/* بطاقات KPI زجاجية بأيقونات ذهبية */
+.kpi{padding:22px 22px 18px}
+.kpi .label{color:#e8eef0;font-weight:500}
+.kpi .label .ic,.kpi .kpi-ic,.sl-ic{color:var(--v5-gold)}
+.kpi .num{color:#fff}
+.kpi .sub{color:var(--v5-gold)}
+canvas.spark{display:block}
+/* المعالج: نقاط ذهبية + اختيارات أوضح */
+.steps-dots .dot.active,.steps-dots .dot.done{color:var(--v5-gold);border-color:var(--v5-gold-soft)}
+.choice{border:1px solid rgba(255,255,255,.16)}
+.choice.selected{
+  border:1px solid var(--v5-gold);
+  background:linear-gradient(150deg,rgba(212,175,106,.20),rgba(169,215,245,.10));
+  box-shadow:0 0 22px rgba(212,175,106,.22);
+}
+.choice .ic{color:var(--v5-gold)}
+.progress-fill{background:linear-gradient(90deg,var(--v5-ice),var(--v5-gold))}
+/* الحقول: زجاجية بتركيز ذهبي */
+input,select,textarea{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);
+  border-radius:14px;color:var(--text);
+}
+input:focus,select:focus,textarea:focus{
+  outline:none;border-color:var(--v5-gold);box-shadow:0 0 0 3px rgba(212,175,106,.18);
+}
+select option{background:#0a1a17;color:#f7fbfa}
+label{font-weight:500}
+.field{margin-bottom:20px}
+/* منطقة الرفع + شريط الحفظ + البوابة */
+.savebar{
+  position:sticky;bottom:14px;z-index:30;padding:14px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  background:var(--v5-glass-strong);
+}
+.gate-card{padding:34px 30px}
+.gate-card .logo{
+  border:1px solid var(--v5-gold-soft);color:var(--v5-gold);
+  box-shadow:0 0 26px rgba(212,175,106,.25);
+}
+.brand .mark{
+  border:1px solid var(--v5-gold-soft);color:var(--v5-gold);
+  box-shadow:0 0 18px rgba(212,175,106,.22);
+}
+.brand{font-family:var(--v5-serif);letter-spacing:.02em}
+/* محددا اللغة والعملة في الشريط العلوي */
+.v5-locale{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+.v5-locale select{
+  height:40px;min-height:40px;border-radius:999px;padding:0 12px;
+  background:rgba(255,255,255,.08);border:1px solid var(--v5-gold-soft);
+  color:#f7fbfa;font-size:.85rem;font-weight:500;cursor:pointer;
+  max-width:150px;text-overflow:ellipsis;
+}
+.v5-locale select:hover{border-color:var(--v5-gold)}
+.v5-locale .v5-locale-ic{color:var(--v5-gold);font-size:1rem}
+/* بطاقات المنتجات في المتجر (تُبنى بالـJS) */
+.grid>*{
+  background:var(--v5-glass);border:1px solid var(--v5-gold-soft);border-radius:24px;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+}
+/* الجوال: backdrop-filter مخفف (حمية الأداء) */
+@media (max-width:640px){
+  body{background-attachment:scroll}
+  .card,.set-card,.gate-card,.topbar,aside.sidebar,.settings-nav,.wizard,
+  .login,.entry,.store-head,.savebar,.settings-link-card{
+    backdrop-filter:blur(8px) saturate(1.1);-webkit-backdrop-filter:blur(8px) saturate(1.1);
+    border-radius:20px;
+  }
+  .v5-locale select{max-width:104px;font-size:.78rem}
+  .savebar{flex-direction:column;align-items:stretch;text-align:center}
+}
+/* احترام تقليل الحركة */
+@media (prefers-reduced-motion:reduce){
+  .scene-forest{animation:none}
+  .btn,.social-btn,.range-btn,.choice{transition:none}
+}
+
 </style>
 </head>
 <body>
-<main>
-<div class="badge">وثيقة تأسيس معتمدة — 29 نوفمبر 2026</div>
-<h1>Avilton ACCC</h1>
-<p><strong>مجمع صناعي رقمي معزول</strong></p>
-<p>شركة رقمية تُبنى أولًا، بمحطة طاقة مستقلة خاصة بها، وبثلاثمائة موظف ذكي، لتدير سبع منصات ومشاريع كبرى — أولها منصة المتاجر الإلكترونية.</p>
-<p>اعتمد المؤسس اسم الشركة رسميًا في 2026-11-29: Avilton ACCC. هذه الصفحة مؤقتة ريثما تُبنى الهوية البصرية الكاملة.</p>
-<p>المؤسس والمالك: يونس</p>
-</main>
+<div class="scene" aria-hidden="true">
+  <div class="scene-forest"></div>
+  <div class="scene-shade"></div>
+</div>
+<div class="wrap">
+
+  <!-- ===== Top bar (compact): logo + name + dashboard link ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">A</div>
+      <div>Avilton ACCC<small>منصة المتاجر · Store Platform</small></div>
+    </div>
+<div class="v5-locale" role="group" aria-label="اللغة والعملة">
+      <span class="v5-locale-ic" aria-hidden="true">🌐</span>
+      <select data-v5-lang aria-label="اللغة — Language"></select>
+      <span class="v5-locale-ic" aria-hidden="true">$</span>
+      <select data-v5-curr aria-label="العملة — Currency"></select>
+    </div>
+    <a class="dash-link" href="dashboard.html">لوحة التحكم</a>
+  </header>
+
+  <!-- ===== Entry gate: ONE screen — social first, classic login collapsed ===== -->
+  <main class="entry"><span class="glass-edge" aria-hidden="true"></span>
+    <div class="micro-label" dir="ltr">AVILTON ACCC · STORE PLATFORM</div>
+    <h1 data-i18n-html="idx.heroTitle">ابنِ متجرك الإلكتروني <span class="accent">في دقائق</span></h1>
+    <p class="sub" data-i18n="idx.heroSub">ادخل بحسابك الاجتماعي بضغطة واحدة — وإن كان هذا أول دخول لك، يُنشأ حسابك ومتجرك تلقائيًا، وتُكمل إعداده من الداخل متى شئت.</p>
+    <p class="guide-line">تعبت من منصات معقدة ورسوم خفية؟ هنا متجرك يشتغل في دقائق — بلا تعقيد، وبرسم واحد واضح: 3$ فقط على كل طلب مدفوع.</p>
+    <p class="guide-line">جديد هنا؟ <b>أنشئ حسابك ← أكّد التحقق بخطوتين ← أضف منتجاتك</b> من لوحة التحكم ← الإعدادات ← «أول منتج».</p>
+    <div class="social-col">
+      <button class="social-btn btn-google" id="googleBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.66-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.39 3.58v2.97h3.87c2.26-2.09 3.57-5.16 3.57-8.74z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.87-2.97c-1.07.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.29v3.07A11.99 11.99 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.31A7.2 7.2 0 0 1 4.89 12c0-.8.14-1.58.38-2.31V6.62H1.29a12 12 0 0 0 0 10.76l3.98-3.07z"/><path fill="#EA4335" d="M12 4.73c1.76 0 3.35.61 4.6 1.8l3.44-3.44A11.98 11.98 0 0 0 12 0 11.99 11.99 0 0 0 1.29 6.62l3.98 3.07C6.22 6.84 8.87 4.73 12 4.73z"/></svg>
+        <span data-i18n="idx.google">المتابعة بـ Google</span>
+      </button>
+      <div class="divider" aria-hidden="true">أو</div>
+      <button class="social-btn btn-apple" id="appleBtn" type="button">
+        <svg viewBox="0 0 384 512" fill="#fff" aria-hidden="true"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+        <span data-i18n="idx.apple">المتابعة بـ Apple</span>
+      </button>
+      <button class="classic-toggle classic-toggle--btn" id="classicToggle" type="button" aria-expanded="false" aria-controls="classicBox" data-i18n="idx.classic">الدخول بالبريد وكلمة السر</button>
+      <button class="social-btn btn-signup" id="signupCta" type="button" data-i18n="idx.signup">أنشئ حساب تاجر جديد — مجانًا</button>
+    </div>
+    <div id="classicBox" hidden>
+  <!-- ===== Merchant login (Phase D — wired live to merchant-login / merchant-mfa-enroll / merchant-mfa-verify) ===== -->
+  <section class="login reveal" id="login"><span class="glass-edge" aria-hidden="true"></span>
+    <div class="q-title">تسجيل دخول التاجر</div>
+    <p class="q-sub">عندك حساب تاجر على Avilton؟ سجّل دخولك بالبريد وكلمة المرور، ثم أكمل التحقق بخطوتين (MFA) للوصول إلى لوحة تحكم متجرك. الدخول حقيقي ومربوط بدوال المنصة الحية — لا جلسة تُمنح قبل إكمال الخطوتين.</p>
+    <p class="err-note" id="loginError" role="alert"></p>
+    <p class="ok-note" id="loginOk" role="status"></p>
+
+    <div id="loginStepCreds">
+      <div class="field">
+        <label for="loginEmail">البريد الإلكتروني</label>
+        <input type="email" id="loginEmail" autocomplete="username" placeholder="you@store.com">
+        <p class="hint">نفس البريد الذي أنشأت به حساب التاجر من صفحة إعدادات المتجر.</p>
+      </div>
+      <div class="field">
+        <label for="loginPassword">كلمة المرور</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="كلمة مرور حساب التاجر">
+      </div>
+      <div class="login-actions">
+        <button class="btn btn-lime" id="loginSubmit" type="button">تسجيل الدخول</button>
+      </div>
+    </div>
+
+    <div id="loginStepEnroll" hidden>
+      <p class="login-note">حسابك موجود وكلمة المرور صحيحة، لكنه <b>غير مفعّل بعد</b>: التحقق بخطوتين (MFA) إلزامي قبل أول دخول. أنشئ سرّ الإعداد أولًا — سيظهر <b>مرة واحدة فقط</b> — ثم أكّد أول رمز من تطبيق المصادقة لتفعيل حسابك والدخول مباشرة.</p>
+      <div class="login-actions">
+        <button class="btn btn-lime" id="enrollStart" type="button">إنشاء سرّ التحقق بخطوتين</button>
+        <button class="btn btn-ghost" id="enrollRestart" type="button">البدء من جديد</button>
+      </div>
+      <div id="enrollSecretBox" hidden>
+        <div class="field">
+          <label for="enrollSecret">سرّ الإعداد — أدخله يدويًا في تطبيق المصادقة</label>
+          <input type="text" id="enrollSecret" readonly dir="ltr">
+        </div>
+        <div class="field">
+          <label for="enrollUri">أو رابط الإعداد الكامل (otpauth)</label>
+          <input type="text" id="enrollUri" readonly dir="ltr">
+        </div>
+        <p class="login-note">⚠️ احفظ هذا السرّ الآن في مكان آمن — لن يظهر مرة أخرى في المنصة. بعد إضافته إلى تطبيق المصادقة (مثل Google Authenticator)، أدخل الرمز الحالي المكوّن من 6 أرقام:</p>
+        <div class="field">
+          <label for="enrollCode">رمز التحقق الأول</label>
+          <input type="text" class="code-in" id="enrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456">
+        </div>
+        <div class="login-actions">
+          <button class="btn btn-lime" id="enrollVerify" type="button">تأكيد الرمز وتفعيل الحساب</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loginStepTotp" hidden>
+      <p class="login-note">كلمة المرور صحيحة ✓ — بقيت خطوة واحدة: أدخل رمز التحقق بخطوتين من تطبيق المصادقة المرتبط بحسابك.</p>
+      <div class="field">
+        <label for="loginCode">رمز التحقق (6 أرقام)</label>
+        <input type="text" class="code-in" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456">
+      </div>
+      <div class="login-actions">
+        <button class="btn btn-lime" id="totpSubmit" type="button">تأكيد الرمز والدخول</button>
+        <button class="btn btn-ghost" id="totpRestart" type="button">البدء من جديد</button>
+      </div>
+    </div>
+
+    <div id="loginStepDone" hidden>
+      <p class="login-note" id="loginDoneText">تم تسجيل الدخول بنجاح ✓</p>
+      <div class="login-actions">
+        <a class="btn btn-lime" href="dashboard.html" style="text-decoration:none;display:inline-block">الذهاب إلى لوحة التحكم ←</a>
+        <a class="btn btn-ghost" href="settings.html" style="text-decoration:none;display:inline-block">إعدادات متجري</a>
+        <button class="btn btn-ghost" id="loginLogout" type="button">تسجيل الخروج</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== New-merchant sign-up (Journey Phase 1) — independent block beside
+       the protected Phase D login block: a brand-new visitor creates an
+       account from THIS first screen via merchant-onboard with documented
+       defaults (store_type "digital", build_mode "guided", store/tenant
+       name from the field or the email prefix, subdomain derived exactly
+       like merchant-social-session: slugified email prefix + 4-char
+       suffix). The account is created pending_mfa; the merchant is then
+       guided into the existing Phase D login → MFA enrollment path. ===== -->
+  <div class="signup-switch">
+    <button class="classic-toggle classic-toggle--btn" id="signupToggle" type="button" aria-expanded="false" aria-controls="signupBox">ليس عندك حساب؟ أنشئ حساب تاجر جديد</button>
+  </div>
+  <section class="login" id="signupBox" hidden>
+    <div class="q-title">إنشاء حساب تاجر جديد</div>
+    <p class="q-sub">حسابك ومتجرك (مسودة) يُنشآن فورًا من هذه الشاشة — بلا حاجة لأي صفحة أخرى. نوع المتجر الافتراضي «رقمي» ويمكنك تغييره لاحقًا من الإعدادات، ويُشتق نطاقك الفرعي المجاني من بريدك تلقائيًا. بعد الإنشاء تُكمل تفعيل حسابك بالتحقق بخطوتين (MFA) من نموذج الدخول أعلاه.</p>
+    <p class="err-note" id="signupError" role="alert"></p>
+    <p class="ok-note" id="signupOk" role="status"></p>
+    <div id="signupForm">
+      <div class="field">
+        <label for="suEmail">البريد الإلكتروني</label>
+        <input type="email" id="suEmail" autocomplete="email" placeholder="you@store.com">
+        <p class="hint">هذا بريد تسجيل دخولك إلى لوحة تحكم متجرك — يجب أن يكون فريدًا على المنصة كلها.</p>
+      </div>
+      <div class="field">
+        <label for="suPassword">كلمة المرور</label>
+        <input type="password" id="suPassword" autocomplete="new-password" placeholder="12 حرفًا على الأقل">
+        <p class="hint">12 حرفًا على الأقل — تُخزَّن مجزّأة (Hash) في الخادم ولا تصلنا كنص صريح أبدًا.</p>
+      </div>
+      <div class="field">
+        <label for="suStoreName">اسم متجرك (اختياري الآن)</label>
+        <input type="text" id="suStoreName" autocomplete="organization" placeholder="مثال: متجر النور الرقمي">
+        <p class="hint">إن تركته فارغًا نستخدم اسمًا مؤقتًا من بريدك، وتعدّله متى شئت من الإعدادات.</p>
+      </div>
+      <div class="login-actions">
+        <button class="btn btn-lime" id="signupSubmit" type="button">إنشاء حسابي ومتجري</button>
+      </div>
+    </div>
+    <div id="signupDone" hidden>
+      <p class="login-note" id="signupDoneText">تم إنشاء حسابك بنجاح ✓</p>
+      <div class="login-actions">
+        <button class="btn btn-lime" id="signupGoLogin" type="button">إكمال تفعيل الحساب بالتحقق بخطوتين ←</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Setup mode entry (Journey Phase 6) — يظهر فقط بعد نجاح كلمة
+       المرور لحساب ما زال يحتاج MFA (خطوة التسجيل أو التحقق ظاهرة).
+       الدخول هنا يفتح اللوحة وقائمة الإعداد في «وضع إعداد» محدود:
+       لا رمز جلسة يُمنح، والنشر وربط Stripe يبقيان مقفلين حتى إكمال
+       MFA — والخادم لا يغيّر أي قاعدة (التفعيل ما زال يتطلب MFA). ===== -->
+  <div class="setup-box" id="setupModeBox" hidden>
+    <p>🔓 <b>كلمة المرور صحيحة.</b> يمكنك الدخول الآن في <b>وضع الإعداد</b>: تتصفّح لوحة التحكم وقائمة إعداد متجرك وتجهّز كل شيء، على أن تُكمل التحقق بخطوتين (MFA) قبل <b>نشر متجرك أو ربط Stripe أو قبض أي مبلغ</b> — التأمين يبقى مهمة مثبتة في أعلى قائمتك.</p>
+    <button class="btn btn-ghost" id="setupModeBtn" type="button">الدخول في وضع الإعداد — أكمل MFA لاحقًا</button>
+  </div>
+      </div>
+  </main>
+
+  <!-- ===== Stats strip: one row ===== -->
+  <div class="stats" aria-label="أرقام المنصة">
+    <div class="stat"><b dir="ltr">$3</b><span>رسم ثابت لكل بيع</span></div>
+    <div class="stat"><b dir="ltr">Google</b><span>دخول مفعّل بحسابك</span></div>
+    <div class="stat"><b dir="ltr">MFA</b><span>تحقق بخطوتين إلزامي</span></div>
+    <div class="stat"><b dir="ltr">مجاني</b><span>نطاق فرعي لمتجرك</span></div>
+  </div>
+
+  <footer>Avilton ACCC — منصة المتاجر متعددة المستأجرين · Stripe Connect · أمان بمستوى البنوك · <a href="privacy.html">سياسة الخصوصية</a></footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ===== Glow v2 LED cycler (PERF DIET): نفس ألوان المؤسس الستة ونفس إيقاع 5000ms،
+   بتقنية رخيصة: طبقتا التوهج المتعاكبتان (--gx-a/--gx-b) تتبادلان بـ opacity فقط
+   (تركيبي صرف)، واللون التالي يُكتب في الطبقة المخفية وهي غير مرئية؛ العناصر
+   المُدرَّجة تتبع --led بخطوة واحدة. لا انتقالات box-shadow في الصفحة كلها.
+   التبويب المخفي: تُتخطى النبضة (لا رسم ولا تبديل ألوان في الخلفية). ===== */
+(function(){
+  "use strict";
+  var COLORS = ["#57a8ff","#9a7bff","#ff7bc0","#4fe08a","#45d5f0","#ffa14f"]; /* blue → violet → pink → green → cyan → orange */
+  var root = document.documentElement;
+  var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if(REDUCED){
+    root.style.setProperty("--led", "#a9d7f5");
+    root.style.setProperty("--gx-a", "#a9d7f5");
+    root.style.setProperty("--gx-b", "#a9d7f5");
+    root.style.setProperty("--gd", "#a9d7f5");
+    return; /* static glacier, no interval */
+  }
+  var i = 0;
+  root.style.setProperty("--led", COLORS[0]);
+  root.style.setProperty("--gx-a", COLORS[0]);
+  root.style.setProperty("--gx-b", COLORS[1]);
+  root.style.setProperty("--gd", COLORS[0]);
+  setInterval(function(){
+    if(document.hidden) return;
+    i = (i + 1) % COLORS.length;
+    var cur = COLORS[i], nxt = COLORS[(i + 1) % COLORS.length];
+    /* X layers: cross-fade via opacity vars; recolor the layer that just hid */
+    var toB = root.classList.toggle("led-b");
+    root.style.setProperty(toB ? "--gx-a" : "--gx-b", nxt);
+    /* D layers: dip → swap color mid-dip (single repaint) → rise */
+    root.classList.add("led-dip");
+    setTimeout(function(){
+      root.style.setProperty("--gd", cur);
+      root.classList.remove("led-dip");
+    }, 420);
+    /* stepped elements follow the new color instantly */
+    root.style.setProperty("--led", cur);
+  }, 5000);
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  /* ===== Merchant login (Phase D) — كتلة مستقلة تمامًا عن كتلة ربط المعالج المحمية أعلاه.
+     تربط واجهة الدخول بالدوال الحية المنشورة أصلًا:
+       merchant-login        {email, password}        → mfa_required | ok+refresh_token | أخطاء بعقد موحّد
+       merchant-mfa-enroll   {email, password}        → secret_base32 + otpauth_uri (تظهر مرة واحدة)
+       merchant-mfa-verify   {email, password, code}  → activated | ok + refresh_token
+     الجلسة: يُحفظ رمز التحديث (Refresh Token) في sessionStorage فقط — يعيش طوال
+     جلسة التبويب ويُمسح بإغلاقه، ولا يُكتب في localStorage ولا في أي Cookie.
+     الرمز غير شفاف (opaque) وليس JWT لـ PostgREST: الوصول للبيانات يمرّ عبر
+     الدوال فقط، وبوابة اللوحة بوابة واجهة لا طبقة أمان خادمية (موثّق بصدق).
+     كلمة المرور تبقى في ذاكرة هذه الكتلة أثناء التدفق فقط ولا تُحفظ أبدًا. */
+  var FN_BASE = "https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/";
+  var LOGIN_URL = FN_BASE + "merchant-login";
+  var ENROLL_URL = FN_BASE + "merchant-mfa-enroll";
+  var VERIFY_URL = FN_BASE + "merchant-mfa-verify";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
+  var SESSION_KEY = "avilton.session.v1";
+
+  function $(id){ return document.getElementById(id); }
+  var errBox = $("loginError"), okBox = $("loginOk");
+  var steps = { creds: $("loginStepCreds"), enroll: $("loginStepEnroll"), totp: $("loginStepTotp"), done: $("loginStepDone") };
+  var pending = { email: "", password: "" }; // ذاكرة فقط — تُصفَّر عند اكتمال الدخول أو إعادة البدء
+  var busy = false;
+
+  function showError(msg){ errBox.textContent = msg || "حدث خطأ غير متوقع — حاول مجددًا."; errBox.classList.add("show"); }
+  function hideError(){ errBox.textContent = ""; errBox.classList.remove("show"); }
+  function showOk(msg){ okBox.textContent = msg || ""; okBox.classList.toggle("show", !!msg); }
+  function setStep(name){
+    Object.keys(steps).forEach(function(k){ steps[k].hidden = (k !== name); });
+  }
+  /* Phase C (BUTTON-SPEC §4): حالة التحميل = Spinner داخل الزر عبر صنف
+     is-loading — التسمية لا تُستبدل نصيًا أبدًا، فتبقى أبعاد الزر مطابقة
+     لحالة السكون (صفر قفزة تخطيط). وسائط busyText/idleText باقية في
+     التوقيع لتوافق مواقع النداء ولا تُستخدم بعد الآن. */
+  function setBusy(btn, on, busyText, idleText){
+    btn.disabled = on;
+    btn.classList.toggle("is-loading", on);
+  }
+
+  /* --- الجلسة (sessionStorage) --- */
+  function saveSession(data, email){
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+        refresh_token: data.refresh_token,
+        refresh_expires_at: data.refresh_expires_at || null,
+        user_id: data.user_id || null,
+        tenant_id: data.tenant_id || null,
+        email: email,
+        saved_at: new Date().toISOString()
+      }));
+    } catch(e) { /* تخزين غير متاح: يبقى الدخول معروضًا كنجاح لكن اللوحة ستطلب الدخول */ }
+  }
+  function loadSession(){
+    try {
+      var raw = sessionStorage.getItem(SESSION_KEY);
+      if(!raw) return null;
+      var s = JSON.parse(raw);
+      if(!s || !s.refresh_token) return null;
+      if(s.refresh_expires_at && Date.parse(s.refresh_expires_at) <= Date.now()) return null;
+      return s;
+    } catch(e) { return null; }
+  }
+  function clearSession(){ try { sessionStorage.removeItem(SESSION_KEY); } catch(e) {} }
+
+  function callFn(url, body){
+    return fetch(url, {
+      method: "POST",
+      headers: {
+        "apikey": ANON_KEY,
+        "Authorization": "Bearer " + ANON_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    }).then(function(res){
+      return res.text().then(function(text){
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch(e) { data = null; }
+        return { status: res.status, data: data };
+      });
+    });
+  }
+
+  /* عرض خطأ الدالة كما هو: message_ar في مكانه، بلا أي تجاوز لحالات القفل/التعطيل. */
+  function surfaceError(r){
+    var msg = (r.data && r.data.message_ar) ? r.data.message_ar : "حدث خطأ غير متوقع — حاول مجددًا.";
+    showError(msg);
+  }
+
+  function completeLogin(data, email, btn, idleText){
+    if(btn) setBusy(btn, false, "", idleText);
+    saveSession(data, email);
+    pending.password = "";
+    hideError();
+    showOk(data.message_ar || "تم تسجيل الدخول.");
+    $("loginDoneText").textContent = "تم تسجيل الدخول بنجاح ✓ — حساب التاجر: " + email;
+    setStep("done");
+  }
+
+  function restart(){
+    pending = { email: "", password: "" };
+    hideError(); showOk("");
+    $("loginPassword").value = "";
+    $("loginCode").value = "";
+    $("enrollCode").value = "";
+    $("enrollSecretBox").hidden = true;
+    $("enrollStart").disabled = false;
+    setStep("creds");
+  }
+
+  /* --- الخطوة 1: البريد + كلمة المرور → merchant-login --- */
+  $("loginSubmit").addEventListener("click", function(){
+    if(busy) return;
+    hideError(); showOk("");
+    var email = $("loginEmail").value.trim().toLowerCase();
+    var password = $("loginPassword").value;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ showError("أدخل بريدًا إلكترونيًا صالحًا."); return; }
+    if(!password){ showError("أدخل كلمة المرور."); return; }
+    var btn = $("loginSubmit");
+    busy = true; setBusy(btn, true, "جارٍ التحقق…", "تسجيل الدخول");
+    callFn(LOGIN_URL, { email: email, password: password }).then(function(r){
+      busy = false; setBusy(btn, false, "", "تسجيل الدخول");
+      if(r.status === 200 && r.data && r.data.status === "mfa_required"){
+        pending = { email: email, password: password };
+        hideError(); showOk(r.data.message_ar || "كلمة المرور صحيحة — أكمل التحقق بخطوتين.");
+        setStep("totp");
+        $("loginCode").focus();
+        return;
+      }
+      if(r.status === 200 && r.data && r.data.status === "ok" && r.data.refresh_token){
+        /* مسار احتياطي موثّق في الدالة: حساب مفعّل بلا MFA (لا يحدث في التشغيل الطبيعي) */
+        completeLogin(r.data, email, null, "");
+        return;
+      }
+      if(r.data && r.data.code === "mfa_enrollment_required"){
+        pending = { email: email, password: password };
+        hideError();
+        showOk("حسابك بانتظار إكمال التحقق بخطوتين — أكمل الإعداد أدناه لتفعيله.");
+        setStep("enroll");
+        return;
+      }
+      /* invalid_credentials (400) / account_locked (423) / account_disabled /
+         account_inactive / tenant_inactive (403) / أخطاء الخادم — كلها تُعرض كما هي */
+      surfaceError(r);
+    }).catch(function(){
+      busy = false; setBusy(btn, false, "", "تسجيل الدخول");
+      showError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
+    });
+  });
+
+  /* --- مسار pending_mfa: إنشاء سرّ MFA → merchant-mfa-enroll --- */
+  $("enrollStart").addEventListener("click", function(){
+    if(busy || !pending.email) return;
+    hideError(); showOk("");
+    var btn = $("enrollStart");
+    busy = true; setBusy(btn, true, "جارٍ إنشاء السرّ…", "إنشاء سرّ التحقق بخطوتين");
+    callFn(ENROLL_URL, { email: pending.email, password: pending.password }).then(function(r){
+      busy = false; setBusy(btn, false, "", "إنشاء سرّ التحقق بخطوتين");
+      if(r.status === 200 && r.data && r.data.secret_base32){
+        $("enrollSecret").value = r.data.secret_base32;
+        $("enrollUri").value = r.data.otpauth_uri || "";
+        $("enrollSecretBox").hidden = false;
+        btn.disabled = true; /* السرّ يُعرض مرة واحدة — لا إعادة إنشاء من نفس الشاشة */
+        showOk(r.data.message_ar || "تم إنشاء سرّ التحقق بخطوتين.");
+        return;
+      }
+      if(r.data && r.data.code === "invalid_credentials"){ restart(); }
+      surfaceError(r);
+    }).catch(function(){
+      busy = false; setBusy(btn, false, "", "إنشاء سرّ التحقق بخطوتين");
+      showError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
+    });
+  });
+
+  /* --- التحقق من الرمز → merchant-mfa-verify (تفعيل pending أو عامل ثانٍ) --- */
+  function submitCode(codeEl, btn, idleText){
+    if(busy || !pending.email) return;
+    hideError(); showOk("");
+    var code = codeEl.value.trim();
+    if(!/^\d{6}$/.test(code)){ showError("أدخل رمز التحقق المكوّن من 6 أرقام."); return; }
+    busy = true; setBusy(btn, true, "جارٍ التأكيد…", idleText);
+    callFn(VERIFY_URL, { email: pending.email, password: pending.password, code: code }).then(function(r){
+      busy = false; setBusy(btn, false, "", idleText);
+      if(r.status === 200 && r.data && (r.data.status === "activated" || r.data.status === "ok") && r.data.refresh_token){
+        completeLogin(r.data, pending.email, null, "");
+        return;
+      }
+      if(r.data && r.data.code === "invalid_credentials"){ restart(); }
+      /* invalid_mfa_code (400): نبقى في نفس الخطوة للتصحيح — العدّاد/القفل عند الدالة */
+      surfaceError(r);
+    }).catch(function(){
+      busy = false; setBusy(btn, false, "", idleText);
+      showError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
+    });
+  }
+  $("totpSubmit").addEventListener("click", function(){ submitCode($("loginCode"), $("totpSubmit"), "تأكيد الرمز والدخول"); });
+  $("enrollVerify").addEventListener("click", function(){ submitCode($("enrollCode"), $("enrollVerify"), "تأكيد الرمز وتفعيل الحساب"); });
+  $("totpRestart").addEventListener("click", restart);
+  $("enrollRestart").addEventListener("click", restart);
+  $("loginLogout").addEventListener("click", function(){
+    clearSession(); restart(); showOk("تم تسجيل الخروج — أُزيلت الجلسة من هذا التبويب.");
+  });
+
+  /* جلسة قائمة في هذا التبويب؟ اعرض حالة «مسجّل» بدل نموذج الدخول. */
+  var existing = loadSession();
+  if(existing){
+    $("loginDoneText").textContent = "أنت مسجّل الدخول في هذا التبويب ✓ — حساب التاجر: " + (existing.email || "");
+    setStep("done");
+  }
+})();
+
+</script>
+
+<script>
+/* ===== Entry gate wiring (social entry): Google redirect · Apple toast ·
+   classic-login expander · pause scene motion on hidden tab ===== */
+(function(){
+  "use strict";
+  var GOOGLE_URL = "https://swboqxfqjrtpvgjlorqw.supabase.co/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent("https://fibonixdilta-creator.github.io/platform/dashboard.html");
+  var toastTimer = null;
+  function showToast(msg){
+    var t = document.getElementById("toast");
+    if(!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3800);
+  }
+  var googleBtn = document.getElementById("googleBtn");
+  if(googleBtn) googleBtn.addEventListener("click", function(){ window.location.href = GOOGLE_URL; });
+  var appleBtn = document.getElementById("appleBtn");
+  if(appleBtn) appleBtn.addEventListener("click", function(){
+    showToast("تسجيل الدخول بـ Apple يُفعَّل قريبًا — استخدم Google حاليًا");
+  });
+  var toggle = document.getElementById("classicToggle");
+  var box = document.getElementById("classicBox");
+  function setClassic(open){
+    if(!box || !toggle) return;
+    box.hidden = !open;
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  if(toggle && box) toggle.addEventListener("click", function(){ setClassic(box.hidden); });
+  /* روابط الصفحات الأخرى (index.html#login) تفتح الدخول الكلاسيكي مباشرة */
+  if(window.location.hash === "#login") setClassic(true);
+  /* إيقاف حركة المشهد عند إخفاء التبويب */
+  function onVis(){ document.documentElement.classList.toggle("anim-paused", document.hidden); }
+  document.addEventListener("visibilitychange", onVis);
+  onVis();
+})();
+</script>
+
+<script>
+/* ===== Journey Phase 1 (new-visitor email sign-up) + Phase 6 (setup-mode
+   entry) — independent block. It NEVER touches the protected Phase D block:
+   sign-up calls merchant-onboard directly; setup mode only OBSERVES which
+   Phase D step is visible (password already verified by the server) and
+   writes a separate, clearly-flagged setup record — no refresh token is
+   created or faked here, and no server rule changes. ===== */
+(function(){
+  "use strict";
+  var FN_BASE = "https://swboqxfqjrtpvgjlorqw.supabase.co/functions/v1/";
+  var ONBOARD_URL = FN_BASE + "merchant-onboard";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3Ym9xeGZxanJ0cHZnamxvcnF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjcyMjgsImV4cCI6MjExMTU0MzIyOH0.Nyxjd1D3XWFHh7-WnHzWhTURrchAt0XOoiB8-u6w3G0";
+  var SETUP_KEY = "avilton.setup.v1";
+  function $(id){ return document.getElementById(id); }
+
+  /* ---------- Phase 1: sign-up ---------- */
+  var toggle = $("signupToggle"), box = $("signupBox");
+  if(toggle && box){
+    toggle.addEventListener("click", function(){
+      box.hidden = !box.hidden;
+      toggle.setAttribute("aria-expanded", box.hidden ? "false" : "true");
+      if(!box.hidden){ var e = $("suEmail"); if(e) e.focus(); }
+    });
+  }
+  function suError(msg){
+    var b = $("signupError"); if(!b) return;
+    b.textContent = msg || ""; b.classList.toggle("show", !!msg);
+  }
+  function suOk(msg){
+    var b = $("signupOk"); if(!b) return;
+    b.textContent = msg || ""; b.classList.toggle("show", !!msg);
+  }
+  /* اشتقاق قاعدة النطاق الفرعي — نفس خوارزمية merchant-social-session حرفيًا */
+  function slugBaseFromEmail(email){
+    var prefix = (email.split("@")[0] || "");
+    var base = prefix.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "");
+    if(base.length < 3) base = (base + "-store").replace(/^-+/, "");
+    if(base.length < 3) base = "store";
+    return base.slice(0, 58).replace(/-+$/g, "") || "store";
+  }
+  function randomSuffix(){
+    var alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+    var bytes = new Uint8Array(4);
+    if(window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for(var i = 0; i < 4; i++) bytes[i] = Math.floor(Math.random() * 256);
+    var out = "";
+    for(var j = 0; j < 4; j++) out += alphabet[bytes[j] % alphabet.length];
+    return out;
+  }
+  var suBusy = false;
+  var submitBtn = $("signupSubmit");
+  if(submitBtn) submitBtn.addEventListener("click", function(){
+    if(suBusy) return;
+    suError(""); suOk("");
+    var email = $("suEmail").value.trim().toLowerCase();
+    var password = $("suPassword").value;
+    var storeName = $("suStoreName").value.trim();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ suError("أدخل بريدًا إلكترونيًا صالحًا."); return; }
+    if(password.length < 12){ suError("كلمة المرور قصيرة — 12 حرفًا على الأقل."); return; }
+    if(!storeName) storeName = email.split("@")[0];
+    if(storeName.length < 2){ suError("اسم المتجر قصير جدًا — أضف حرفًا واحدًا على الأقل."); return; }
+    var body = {
+      email: email,
+      password: password,
+      tenant_name: storeName,
+      store_name: storeName,
+      store_type: "digital",
+      build_mode: "guided",
+      subdomain: slugBaseFromEmail(email) + "-" + randomSuffix()
+    };
+    suBusy = true;
+    submitBtn.disabled = true; submitBtn.classList.add("is-loading");
+    fetch(ONBOARD_URL, {
+      method: "POST",
+      headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function(res){
+      return res.text().then(function(text){
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch(e) { data = null; }
+        return { status: res.status, data: data };
+      });
+    }).then(function(r){
+      suBusy = false;
+      submitBtn.disabled = false; submitBtn.classList.remove("is-loading");
+      if(r.status === 201 && r.data){
+        $("signupForm").hidden = true;
+        $("signupDone").hidden = false;
+        $("signupDoneText").textContent = "تم إنشاء حسابك ومتجرك (مسودة) بنجاح ✓ — بريدك: " + email +
+          " · نطاقك الفرعي المحجوز: " + (r.data.subdomain || body.subdomain) + ".avilton.com" +
+          " · بقيت خطوة التفعيل: التحقق بخطوتين (MFA) من نموذج الدخول.";
+        suOk(r.data.message_ar || "تم إنشاء حساب التاجر.");
+        return;
+      }
+      suError((r.data && r.data.message_ar) ? r.data.message_ar : "حدث خطأ غير متوقع — حاول مجددًا.");
+    }).catch(function(){
+      suBusy = false;
+      submitBtn.disabled = false; submitBtn.classList.remove("is-loading");
+      suError("تعذّر الاتصال بالخادم — تحقق من اتصالك وحاول مجددًا.");
+    });
+  });
+  var goLogin = $("signupGoLogin");
+  if(goLogin) goLogin.addEventListener("click", function(){
+    /* نوجّهه إلى نموذج الدخول الكلاسيكي: نملأ البريد فقط — كلمة المرور لا
+       تُحفظ ولا تُنقل، يعيد كتابتها بنفسه ثم يصله مسار MFA القائم كما هو. */
+    var em = $("suEmail").value.trim().toLowerCase();
+    var loginEmail = $("loginEmail"), loginPw = $("loginPassword");
+    if(loginEmail && em) loginEmail.value = em;
+    if(box) box.hidden = true;
+    if(toggle) toggle.setAttribute("aria-expanded", "false");
+    var loginSec = $("login");
+    if(loginSec) loginSec.scrollIntoView({ behavior: "smooth", block: "start" });
+    if(loginPw) loginPw.focus();
+  });
+
+  /* ---------- Phase 6: setup-mode entry (observer only) ---------- */
+  var setupBox = $("setupModeBox");
+  var enrollStep = $("loginStepEnroll"), totpStep = $("loginStepTotp");
+  function refreshSetupBox(){
+    if(!setupBox) return;
+    var mfaPending = (enrollStep && !enrollStep.hidden) || (totpStep && !totpStep.hidden);
+    setupBox.hidden = !mfaPending;
+  }
+  if(setupBox && (enrollStep || totpStep) && window.MutationObserver){
+    var mo = new MutationObserver(refreshSetupBox);
+    [enrollStep, totpStep].forEach(function(n){ if(n) mo.observe(n, { attributes: true, attributeFilter: ["hidden"] }); });
+    refreshSetupBox();
+  }
+  var setupBtn = $("setupModeBtn");
+  if(setupBtn) setupBtn.addEventListener("click", function(){
+    var email = ($("loginEmail") && $("loginEmail").value.trim().toLowerCase()) || "";
+    try {
+      sessionStorage.setItem(SETUP_KEY, JSON.stringify({
+        email: email, mfa_pending: true, saved_at: new Date().toISOString()
+      }));
+    } catch(e) { /* تخزين غير متاح: نبقى في صفحة الدخول */ return; }
+    window.location.href = "dashboard.html";
+  });
+})();
+</script>
+<script>
+/* ===== Client-mode audit 2026-12-06 (additive block — touches no protected
+   block): (1) the first-screen "create merchant account" button opens the
+   classic box AND the sign-up box in one click, so a new visitor no longer
+   hunts through two small text links; (2) the post-sign-up "complete
+   activation" button actually reveals the classic login box (it used to
+   scroll to a hidden section and focus a hidden password field). ===== */
+(function(){
+  "use strict";
+  function $(id){ return document.getElementById(id); }
+  function openClassic(){
+    var box = $("classicBox"), toggle = $("classicToggle");
+    if(box) box.hidden = false;
+    if(toggle) toggle.setAttribute("aria-expanded", "true");
+  }
+  var cta = $("signupCta");
+  if(cta) cta.addEventListener("click", function(){
+    openClassic();
+    var box = $("signupBox"), toggle = $("signupToggle");
+    if(box) box.hidden = false;
+    if(toggle) toggle.setAttribute("aria-expanded", "true");
+    var sec = $("login");
+    if(sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    var em = $("suEmail");
+    if(em) em.focus({ preventScroll: true });
+  });
+  var goLogin = $("signupGoLogin");
+  if(goLogin) goLogin.addEventListener("click", function(){
+    /* Runs after the protected sign-up handler: reveal the login box the
+       old handler scrolled to, then focus the password field for real. */
+    openClassic();
+    var pw = $("loginPassword");
+    if(pw) setTimeout(function(){ pw.focus({ preventScroll: true }); }, 60);
+  });
+})();
+</script>
+
+<script>
+/* ===== v5 locale bar — محددا اللغة (40) والعملة (50)، يعملان ويُحفظان في localStorage =====
+   مستقل تمامًا عن باقي السكربتات؛ لا يمسّ أي كتلة محمية ولا أي حقل موجود. */
+(function(){
+  "use strict";
+  var LANGS = [["ar", "العربية"], ["en", "English"], ["fr", "Français"], ["es", "Español"], ["de", "Deutsch"], ["it", "Italiano"], ["pt", "Português"], ["ru", "Русский"], ["zh", "中文"], ["ja", "日本語"], ["ko", "한국어"], ["tr", "Türkçe"], ["nl", "Nederlands"], ["sv", "Svenska"], ["da", "Dansk"], ["fi", "Suomi"], ["no", "Norsk"], ["pl", "Polski"], ["uk", "Українська"], ["cs", "Čeština"], ["hu", "Magyar"], ["ro", "Română"], ["el", "Ελληνικά"], ["he", "עברית"], ["hi", "हिन्दी"], ["id", "Bahasa Indonesia"], ["ms", "Bahasa Melayu"], ["vi", "Tiếng Việt"], ["th", "ไทย"], ["fa", "فارسی"], ["ur", "اردو"], ["bn", "বাংলা"], ["ta", "தமிழ்"], ["sw", "Kiswahili"], ["am", "አማርኛ"], ["ha", "Hausa"], ["yo", "Yorùbá"], ["ig", "Igbo"], ["zu", "isiZulu"], ["af", "Afrikaans"]];
+  var CURRS = [["USD", "دولار أمريكي (USD)"], ["EUR", "يورو (EUR)"], ["GBP", "جنيه إسترليني (GBP)"], ["MAD", "درهم مغربي (MAD)"], ["SAR", "ريال سعودي (SAR)"], ["AED", "درهم إماراتي (AED)"], ["KWD", "دينار كويتي (KWD)"], ["QAR", "ريال قطري (QAR)"], ["BHD", "دينار بحريني (BHD)"], ["OMR", "ريال عماني (OMR)"], ["JOD", "دينار أردني (JOD)"], ["EGP", "جنيه مصري (EGP)"], ["TRY", "ليرة تركية (TRY)"], ["JPY", "ين ياباني (JPY)"], ["CNY", "يوان صيني (CNY)"], ["HKD", "دولار هونغ كونغ (HKD)"], ["SGD", "دولار سنغافوري (SGD)"], ["KRW", "وون كوري (KRW)"], ["INR", "روبية هندية (INR)"], ["PKR", "روبية باكستانية (PKR)"], ["BDT", "تاكا بنغلاديشي (BDT)"], ["THB", "بات تايلاندي (THB)"], ["VND", "دونغ فيتنامي (VND)"], ["IDR", "روبية إندونيسية (IDR)"], ["MYR", "رينغيت ماليزي (MYR)"], ["PHP", "بيزو فلبيني (PHP)"], ["AUD", "دولار أسترالي (AUD)"], ["NZD", "دولار نيوزيلندي (NZD)"], ["CAD", "دولار كندي (CAD)"], ["CHF", "فرنك سويسري (CHF)"], ["SEK", "كرونة سويدية (SEK)"], ["NOK", "كرونة نرويجية (NOK)"], ["DKK", "كرونة دنماركية (DKK)"], ["PLN", "زلوتي بولندي (PLN)"], ["CZK", "كرونة تشيكية (CZK)"], ["HUF", "فورنت مجري (HUF)"], ["RON", "ليو روماني (RON)"], ["BRL", "ريال برازيلي (BRL)"], ["MXN", "بيزو مكسيكي (MXN)"], ["ARS", "بيزو أرجنتيني (ARS)"], ["CLP", "بيزو تشيلي (CLP)"], ["COP", "بيزو كولومبي (COP)"], ["PEN", "سول بيروفي (PEN)"], ["ZAR", "راند جنوب أفريقي (ZAR)"], ["NGN", "نايرا نيجيري (NGN)"], ["KES", "شيلينغ كيني (KES)"], ["GHS", "سيدي غاني (GHS)"], ["ILS", "شيكل إسرائيلي (ILS)"], ["RUB", "روبل روسي (RUB)"], ["UAH", "هريفنيا أوكراني (UAH)"]];
+  var KEY = "avilton.locale.v1";
+  function read(){ try{ var v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" ? v : {}; }catch(e){ return {}; } }
+  function save(v){ try{ localStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} }
+  var I18N_LANGS = ["ar", "en", "fr", "es", "de", "it", "pt", "tr", "ru", "zh", "hi", "ja"];
+  function fill(sel, items, cur, isLang){
+    if(!sel) return;
+    sel.innerHTML = "";
+    items.forEach(function(it){
+      var o = document.createElement("option");
+      o.value = it[0];
+      if(isLang && I18N_LANGS.indexOf(it[0]) === -1){
+        /* لغة بلا ترجمة بعد: موسومة «قريبًا» ومعطَّلة — لا تُختار ولا تُخدع المستخدم */
+        o.disabled = true; o.textContent = it[1] + "  ·  " + it[0] + "  ·  قريبًا";
+      } else {
+        o.textContent = it[1] + "  ·  " + it[0];
+      }
+      sel.appendChild(o);
+    });
+    if(cur) sel.value = cur;
+  }
+  var saved = read();
+  var lang = saved.language || "ar", curr = saved.currency || "USD";
+  var langSels = document.querySelectorAll("select[data-v5-lang]");
+  var currSels = document.querySelectorAll("select[data-v5-curr]");
+  langSels.forEach(function(s){ fill(s, LANGS, lang, true); });
+  currSels.forEach(function(s){ fill(s, CURRS, curr); });
+  /* مزامنة مع حقلي نموذج الإعدادات إن وُجدا (settings.html) */
+  var formLang = document.getElementById("languageSel");
+  var formCurr = document.getElementById("currencySel");
+  function syncForm(){
+    if(formLang && langSels.length){ formLang.value = langSels[0].value; }
+    if(formCurr && currSels.length){ formCurr.value = currSels[0].value; }
+  }
+  function onLangChange(v){
+    lang = v; save({language: lang, currency: curr});
+    langSels.forEach(function(s){ if(s.value !== v) s.value = v; });
+    if(formLang) formLang.value = v;
+    window.dispatchEvent(new CustomEvent("avilton:locale", {detail:{language: lang, currency: curr}}));
+  }
+  function onCurrChange(v){
+    curr = v; save({language: lang, currency: curr});
+    currSels.forEach(function(s){ if(s.value !== v) s.value = v; });
+    if(formCurr) formCurr.value = v;
+    window.dispatchEvent(new CustomEvent("avilton:locale", {detail:{language: lang, currency: curr}}));
+  }
+  langSels.forEach(function(s){ s.addEventListener("change", function(){ onLangChange(s.value); }); });
+  currSels.forEach(function(s){ s.addEventListener("change", function(){ onCurrChange(s.value); }); });
+  if(formLang) formLang.addEventListener("change", function(){ onLangChange(formLang.value); });
+  if(formCurr) formCurr.addEventListener("change", function(){ onCurrChange(formCurr.value); });
+  /* خيارات «قريبًا» في حقل نموذج الإعدادات الثابت: تُعطَّل وتُوسم كذلك */
+  if(formLang){ Array.prototype.forEach.call(formLang.options, function(o){ if(I18N_LANGS.indexOf(o.value) === -1){ o.disabled = true; if(o.textContent.indexOf("قريبًا") === -1) o.textContent = o.textContent + "  ·  قريبًا"; } }); }
+  syncForm();
+})();
+</script>
+
+<script>
+/* ===== i18n engine (BUGFIX 2026-12-06 — BUG-2) — خارج كل كتلة محمية:
+   ترجمة حقيقية لـ 12 لغة (العربية، الإنجليزية، الفرنسية، الإسبانية، الألمانية،
+   الإيطالية، البرتغالية، التركية، الروسية، الصينية، الهندية، اليابانية) عبر
+   سمات data-i18n / data-i18n-html / data-i18n-ph على السلاسل الرئيسية.
+   تُطبَّق فور اختيار اللغة (حدث avilton:locale من شريط اللغة) وعند التحميل من
+   avilton.locale.v1. اللغات الـ28 الباقية موسومة «قريبًا» ومعطَّلة في المحدد
+   (انظر شريط اللغة) فلا تُختار ولا تُخدع المستخدم؛ وإن وُجدت لغة محفوظة غير
+   مترجمة يُرجَع إلى العربية ويُصحَّح الحفظ. اتجاه الصفحة (dir=rtl) لا يُقلب
+   في هذه الدفعة عمدًا حتى لا ينكسر التخطيط الزجاجي. */
+(function(){
+  "use strict";
+  var I18N_DICT = {"nav.dashboard": ["اللوحة", "Dashboard", "Tableau de bord", "Panel", "Dashboard", "Dashboard", "Painel", "Panel", "Панель", "仪表板", "डैशबोर्ड", "ダッシュボード"], "nav.products": ["المنتجات", "Products", "Produits", "Productos", "Produkte", "Prodotti", "Produtos", "Ürünler", "Товары", "产品", "उत्पाद", "商品"], "nav.settings": ["الإعدادات", "Settings", "Paramètres", "Ajustes", "Einstellungen", "Impostazioni", "Configurações", "Ayarlar", "Настройки", "设置", "सेटिंग्स", "設定"], "nav.store": ["المتجر", "Store", "Boutique", "Tienda", "Shop", "Negozio", "Loja", "Mağaza", "Магазин", "商店", "स्टोर", "ストア"], "nav.ai": ["المساعد", "Assistant", "Assistant", "Asistente", "Assistent", "Assistente", "Assistente", "Asistan", "Ассистент", "助手", "सहायक", "アシスタント"], "dash.revenue": ["إيراد الفترة", "Period revenue", "Revenu de la période", "Ingresos del período", "Umsatz des Zeitraums", "Ricavi del periodo", "Receita do período", "Dönem geliri", "Выручка за период", "本期收入", "अवधि की आय", "期間の売上"], "dash.orders": ["الطلبات المدفوعة", "Paid orders", "Commandes payées", "Pedidos pagados", "Bezahlte Bestellungen", "Ordini pagati", "Pedidos pagos", "Ödenen siparişler", "Оплаченные заказы", "已付款订单", "भुगतान किए गए ऑर्डर", "支払済み注文"], "dash.products": ["المنتجات المنشورة", "Published products", "Produits publiés", "Productos publicados", "Veröffentlichte Produkte", "Prodotti pubblicati", "Produtos publicados", "Yayınlanan ürünler", "Опубликованные товары", "已发布商品", "प्रकाशित उत्पाद", "公開中の商品"], "dash.visitors": ["زوار المتجر", "Store visitors", "Visiteurs de la boutique", "Visitantes de la tienda", "Shop-Besucher", "Visitatori del negozio", "Visitantes da loja", "Mağaza ziyaretçileri", "Посетители магазина", "商店访客", "स्टोर आगंतुक", "ストア訪問者"], "dash.chart": ["الإيراد اليومي", "Daily revenue", "Revenu quotidien", "Ingresos diarios", "Täglicher Umsatz", "Ricavi giornalieri", "Receita diária", "Günlük gelir", "Дневная выручка", "每日收入", "दैनिक आय", "日次売上"], "dash.mix": ["مزيج المبيعات", "Sales mix", "Mix des ventes", "Mezcla de ventas", "Verkaufsmix", "Mix di vendite", "Mix de vendas", "Satış karması", "Структура продаж", "销售组合", "बिक्री मिश्रण", "販売構成"], "dash.upload": ["رفع ملف منتج رقمي", "Upload a digital product file", "Importer un fichier de produit numérique", "Subir un archivo de producto digital", "Digitale Produktdatei hochladen", "Carica un file di prodotto digitale", "Enviar arquivo de produto digital", "Dijital ürün dosyası yükle", "Загрузить файл цифрового товара", "上传数字产品文件", "डिजिटल उत्पाद फ़ाइल अपलोड करें", "デジタル商品ファイルをアップロード"], "dash.table": ["أداء المنتجات", "Product performance", "Performance des produits", "Rendimiento de productos", "Produktleistung", "Rendimento dei prodotti", "Desempenho dos produtos", "Ürün performansı", "Эффективность товаров", "商品表现", "उत्पाद प्रदर्शन", "商品パフォーマンス"], "dash.addProduct": ["أضف منتجًا", "Add a product", "Ajouter un produit", "Añadir un producto", "Produkt hinzufügen", "Aggiungi un prodotto", "Adicionar produto", "Ürün ekle", "Добавить товар", "添加商品", "उत्पाद जोड़ें", "商品を追加"], "dash.retry": ["إعادة المحاولة", "Retry", "Réessayer", "Reintentar", "Erneut versuchen", "Riprova", "Tentar novamente", "Yeniden dene", "Повторить", "重试", "पुनः प्रयास करें", "再試行"], "dash.noData": ["لا بيانات بعد", "No data yet", "Aucune donnée pour l’instant", "Aún no hay datos", "Noch keine Daten", "Ancora nessun dato", "Ainda não há dados", "Henüz veri yok", "Пока нет данных", "暂无数据", "अभी तक कोई डेटा नहीं", "まだデータがありません"], "dash.noDataChart": ["ستظهر أعمدة الإيراد اليومي هنا فور أول طلب مدفوع.", "Daily revenue bars will appear here after your first paid order.", "Les barres de revenu quotidien apparaîtront ici après votre première commande payée.", "Las barras de ingresos diarios aparecerán aquí tras tu primer pedido pagado.", "Die Tagesumsatz-Balken erscheinen hier nach Ihrer ersten bezahlten Bestellung.", "Le barre dei ricavi giornalieri appariranno qui dopo il primo ordine pagato.", "As barras de receita diária aparecerão aqui após o seu primeiro pedido pago.", "Günlük gelir çubukları ilk ödenen siparişinizden sonra burada görünecek.", "Столбцы дневной выручки появятся здесь после первого оплаченного заказа.", "首次付款订单后，每日收入柱状图将显示在这里。", "आपके पहले भुगतान किए गए ऑर्डर के बाद दैनिक आय के बार यहाँ दिखाई देंगे।", "初回のお支払い注文後、日次売上の棒グラフがここに表示されます。"], "dash.noDataMix": ["سيظهر مزيج المبيعات هنا فور أول بيع.", "The sales mix will appear here after your first sale.", "Le mix des ventes apparaîtra ici après votre première vente.", "La mezcla de ventas aparecerá aquí tras tu primera venta.", "Der Verkaufsmix erscheint hier nach Ihrem ersten Verkauf.", "Il mix di vendite apparirà qui dopo la prima vendita.", "O mix de vendas aparecerá aqui após a sua primeira venda.", "Satış karması ilk satışınızdan sonra burada görünecek.", "Структура продаж появится здесь после первой продажи.", "首次销售后，销售组合将显示在这里。", "आपकी पहली बिक्री के बाद बिक्री मिश्रण यहाँ दिखाई देगा।", "初回の販売後、販売構成がここに表示されます。"], "dash.searchPh": ["ابحث في جدول المنتجات…", "Search the products table…", "Rechercher dans le tableau des produits…", "Buscar en la tabla de productos…", "In der Produkttabelle suchen…", "Cerca nella tabella dei prodotti…", "Pesquisar na tabela de produtos…", "Ürün tablosunda ara…", "Поиск по таблице товаров…", "搜索商品表…", "उत्पाद तालिका में खोजें…", "商品テーブルを検索…"], "set.title": ["⚙️ إعدادات متجرك", "Store settings", "Paramètres de la boutique", "Ajustes de la tienda", "Shop-Einstellungen", "Impostazioni del negozio", "Configurações da loja", "Mağaza ayarları", "Настройки магазина", "商店设置", "स्टोर सेटिंग्स", "ストア設定"], "set.store": ["بيانات المتجر", "Store details", "Informations de la boutique", "Datos de la tienda", "Shop-Daten", "Dati del negozio", "Dados da loja", "Mağaza bilgileri", "Данные магазина", "商店信息", "स्टोर विवरण", "ストア情報"], "set.appearance": ["المظهر والهوية", "Appearance & branding", "Apparence et identité", "Apariencia e identidad", "Design & Marke", "Aspetto e identità", "Aparência e identidade", "Görünüm ve kimlik", "Внешний вид и бренд", "外观与品牌", "स्वरूप और पहचान", "外観とブランド"], "set.wizard": ["معالج الإعداد", "Setup wizard", "Assistant de configuration", "Asistente de configuración", "Einrichtungsassistent", "Configurazione guidata", "Assistente de configuração", "Kurulum sihirbazı", "Мастер настройки", "设置向导", "सेटअप विज़ार्ड", "セットアップウィザード"], "set.save": ["حفظ التغييرات", "Save changes", "Enregistrer les modifications", "Guardar cambios", "Änderungen speichern", "Salva le modifiche", "Salvar alterações", "Değişiklikleri kaydet", "Сохранить изменения", "保存更改", "परिवर्तन सहेजें", "変更を保存"], "set.theme": ["تبديل المظهر", "Switch theme", "Changer de thème", "Cambiar tema", "Design wechseln", "Cambia tema", "Mudar tema", "Tema değiştir", "Сменить тему", "切换主题", "थीम बदलें", "テーマを切り替え"], "set.logout": ["تسجيل الخروج", "Log out", "Se déconnecter", "Cerrar sesión", "Abmelden", "Esci", "Sair", "Çıkış yap", "Выйти", "退出登录", "लॉग आउट करें", "ログアウト"], "idx.heroTitle": ["ابنِ متجرك الإلكتروني <span class=\"accent\">في دقائق</span>", "Build your online store <span class=\"accent\">in minutes</span>", "Créez votre boutique en ligne <span class=\"accent\">en quelques minutes</span>", "Crea tu tienda en línea <span class=\"accent\">en minutos</span>", "Erstellen Sie Ihren Online-Shop <span class=\"accent\">in wenigen Minuten</span>", "Crea il tuo negozio online <span class=\"accent\">in pochi minuti</span>", "Crie sua loja online <span class=\"accent\">em minutos</span>", "Online mağazanızı <span class=\"accent\">dakikalar içinde</span> kurun", "Создайте свой интернет-магазин <span class=\"accent\">за считанные минуты</span>", "<span class=\"accent\">几分钟内</span>创建您的网店", "अपना ऑनलाइन स्टोर <span class=\"accent\">मिनटों में</span> बनाएं", "オンラインストアを<span class=\"accent\">数分で</span>構築"], "idx.heroSub": ["ادخل بحسابك الاجتماعي بضغطة واحدة — وإن كان هذا أول دخول لك، يُنشأ حسابك ومتجرك تلقائيًا، وتُكمل إعداده من الداخل متى شئت.", "Sign in with your social account in one tap — if this is your first visit, your account and store are created automatically, and you can finish setting them up inside whenever you like.", "Connectez-vous avec votre compte social en un geste — s’il s’agit de votre première visite, votre compte et votre boutique sont créés automatiquement, et vous pourrez terminer leur configuration à l’intérieur quand vous voulez.", "Entra con tu cuenta social con un toque — si es tu primera visita, tu cuenta y tu tienda se crean automáticamente y podrás terminar de configurarlas dentro cuando quieras.", "Melden Sie sich mit Ihrem Social-Media-Konto per Fingertipp an — bei Ihrem ersten Besuch werden Konto und Shop automatisch erstellt, und Sie können die Einrichtung drinnen jederzeit abschließen.", "Accedi con il tuo account social con un tocco — se è la tua prima visita, account e negozio vengono creati automaticamente e potrai completare la configurazione all’interno quando vuoi.", "Entre com sua conta social com um toque — se for sua primeira visita, sua conta e sua loja são criadas automaticamente e você pode terminar a configuração lá dentro quando quiser.", "Sosyal hesabınızla tek dokunuşla girin — ilk ziyaretinizse hesabınız ve mağazanız otomatik olarak oluşturulur, kurulumu içeriden dilediğiniz zaman tamamlayabilirsiniz.", "Войдите через соцсеть одним касанием — при первом визите аккаунт и магазин создаются автоматически, а настройку можно завершить внутри в любое время.", "轻点一下即可使用社交账号登录——如果是首次访问，您的账号和商店将自动创建，您可以随时在里面完成设置。", "अपने सोशल खाते से एक टैप में प्रवेश करें — यदि यह आपकी पहली यात्रा है, तो आपका खाता और स्टोर स्वचालित रूप से बन जाते हैं, और आप जब चाहें अंदर से सेटअप पूरा कर सकते हैं।", "ソーシャルアカウントでワンタップでログイン — 初回訪問の場合、アカウントとストアは自動的に作成され、設定はいつでも中で完了できます。"], "idx.google": ["المتابعة بـ Google", "Continue with Google", "Continuer avec Google", "Continuar con Google", "Mit Google fortfahren", "Continua con Google", "Continuar com o Google", "Google ile devam et", "Продолжить с Google", "使用 Google 继续", "Google से जारी रखें", "Googleで続ける"], "idx.apple": ["المتابعة بـ Apple", "Continue with Apple", "Continuer avec Apple", "Continuar con Apple", "Mit Apple fortfahren", "Continua con Apple", "Continuar com a Apple", "Apple ile devam et", "Продолжить с Apple", "使用 Apple 继续", "Apple से जारी रखें", "Appleで続ける"], "idx.classic": ["الدخول بالبريد وكلمة السر", "Log in with email and password", "Se connecter avec e-mail et mot de passe", "Iniciar sesión con correo y contraseña", "Mit E-Mail und Passwort anmelden", "Accedi con e-mail e password", "Entrar com e-mail e senha", "E-posta ve şifreyle giriş yap", "Войти по почте и паролю", "使用邮箱和密码登录", "ईमेल और पासवर्ड से लॉग इन करें", "メールとパスワードでログイン"], "idx.signup": ["أنشئ حساب تاجر جديد — مجانًا", "Create a new merchant account — free", "Créer un nouveau compte marchand — gratuit", "Crear una cuenta de comerciante nueva — gratis", "Neues Händlerkonto erstellen — kostenlos", "Crea un nuovo account commerciante — gratis", "Criar uma nova conta de comerciante — grátis", "Yeni satıcı hesabı oluştur — ücretsiz", "Создать новый аккаунт продавца — бесплатно", "创建新的商家账户——免费", "नया व्यापारी खाता बनाएं — मुफ़्त", "新しい販売者アカウントを作成 — 無料"], "common.loading": ["جارٍ التحميل…", "Loading…", "Chargement…", "Cargando…", "Wird geladen…", "Caricamento…", "Carregando…", "Yükleniyor…", "Загрузка…", "加载中…", "लोड हो रहा है…", "読み込み中…"], "common.soon": ["قريبًا", "Coming soon", "Bientôt disponible", "Próximamente", "Bald verfügbar", "Prossimamente", "Em breve", "Yakında", "Скоро", "即将推出", "जल्द आ रहा है", "近日公開"]};
+  var I18N_LANGS = ["ar", "en", "fr", "es", "de", "it", "pt", "tr", "ru", "zh", "hi", "ja"];
+  var KEY = "avilton.locale.v1";
+  function savedLang(){
+    try { var v = JSON.parse(localStorage.getItem(KEY) || "{}"); return (v && v.language) || "ar"; }
+    catch(e) { return "ar"; }
+  }
+  function apply(lang){
+    if(I18N_LANGS.indexOf(lang) === -1) lang = "ar";
+    document.documentElement.setAttribute("lang", lang);
+    document.querySelectorAll("[data-i18n]").forEach(function(el){
+      var k = el.getAttribute("data-i18n");
+      var val = (I18N_DICT[k] || [])[I18N_LANGS.indexOf(lang)];
+      if(val === undefined) return;
+      var hasChildEl = false, firstText = null;
+      for(var i = 0; i < el.childNodes.length; i++){
+        var n = el.childNodes[i];
+        if(n.nodeType === 1) hasChildEl = true;
+        if(n.nodeType === 3 && firstText === null && n.nodeValue.trim() !== "") firstText = n;
+      }
+      if(!hasChildEl) el.textContent = val;
+      else if(firstText) firstText.nodeValue = val;
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach(function(el){
+      var k = el.getAttribute("data-i18n-html");
+      var val = (I18N_DICT[k] || [])[I18N_LANGS.indexOf(lang)];
+      if(val !== undefined) el.innerHTML = val;
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function(el){
+      var k = el.getAttribute("data-i18n-ph");
+      var val = (I18N_DICT[k] || [])[I18N_LANGS.indexOf(lang)];
+      if(val !== undefined) el.setAttribute("placeholder", val);
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach(function(el){
+      var k = el.getAttribute("data-i18n-title");
+      var val = (I18N_DICT[k] || [])[I18N_LANGS.indexOf(lang)];
+      if(val !== undefined) el.setAttribute("title", val);
+    });
+  }
+  var lang = savedLang();
+  if(I18N_LANGS.indexOf(lang) === -1){
+    /* لغة محفوظة من قبل بلا ترجمة: رجوع صادق إلى العربية وتصحيح الحفظ */
+    try {
+      var cur = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+      cur.language = "ar"; localStorage.setItem(KEY, JSON.stringify(cur));
+      document.querySelectorAll("select[data-v5-lang]").forEach(function(s){ s.value = "ar"; });
+      var fl = document.getElementById("languageSel"); if(fl) fl.value = "ar";
+    } catch(e) {}
+    lang = "ar";
+  }
+  apply(lang);
+  window.addEventListener("avilton:locale", function(ev){
+    if(ev && ev.detail && ev.detail.language) apply(ev.detail.language);
+  });
+})();
+</script>
+
 </body>
 </html>
